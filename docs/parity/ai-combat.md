@@ -7,18 +7,18 @@ Search/open only when the task touches this domain. Status codes: see `INDEX.md`
 | Feature | Legacy → current | St | Evidence / remaining |
 |---|---|---|---|
 | Follow owner | `EntityAIShipFollowOwner` → `ShipFollowOwnerGoal` | PC | A: core guards, leash block, legacy formation pickup distance; M: same-/cross-dimension lifecycle and safe teleport; Owner resolution is now same-level only and teleport uses the shared safety gate |
-| Sit / wait | `EntityAIShipSit` → `ShipSitGoal` | NA | — |
+| Sit / wait | `EntityAIShipSit` → `ShipSitGoal` | PC | A: sit start/tick/stop match legacy (clear path and targets each tick); read-only audit, not compiled or checked in game |
 | Flee | `EntityAIShipFlee` → `ShipFleeGoal` / `ShipBrain` PANIC mirror | PC | A: health/owner-distance/sit/leash/grudge activation guards; M: failed-path teleport with config on/off and mounted ship; Restored legacy cooldown, distance, same-level and teleport gates |
-| Guarding | `EntityAIShipGuarding` → `ShipGuardingGoal` | NA | — |
+| Guarding | `EntityAIShipGuarding` → `ShipGuardingGoal` | IP | A: formation markers to owner (4 on move, 6 every 16 ticks), guard-position teleport via `EntityHelper.teleportShipToPos`; Open: legacy resets guard (CanFollow) when ship dimension != `GuardDim`, missing here because `FormationHelper` stores `GuardDim` as constant 0 — needs producer fix and save-compat check first |
 | Wander | `EntityAIShipWander` → `ShipWanderGoal` | PC | M: random movement while idle and suppression during crane/fishing; Uses `DefaultRandomPos` and restores crane/fishing guards |
-| Floating | `EntityAIShipFloating` → `ShipFloatingGoal` | NA | Movement feel matters |
-| Pick item | `EntityAIShipPickItem` → `ShipPickItemGoal` | NA | Check Goal blocking interactions |
-| Revenge target | `EntityAIShipRevengeTarget` → `ShipRevengeTargetGoal` | NA | — |
-| Range target | `EntityAIShipRangeTarget` → `ShipRangeTargetGoal` | NA | — |
+| Floating | `EntityAIShipFloating` → `ShipFloatingGoal` | PC | A: depth tiers, suppression conditions and `isInGuardPosition` match legacy; movement feel still needs an in-game check |
+| Pick item | `EntityAIShipPickItem` → `ShipPickItemGoal` | PC | A: fishing-hook block, ship voice, exp gain, dead item drop, target clear on stop; scan period stays `% 15` (earlier deliberate commit); Goal blocking interactions still unchecked |
+| Revenge target | `EntityAIShipRevengeTarget` → `ShipRevengeTargetGoal` | PC | A: revenge time/target handling matches legacy; read-only audit |
+| Range target | `EntityAIShipRangeTarget` → `ShipRangeTargetGoal` | DIFF | Deliberate repo changes kept: scan every 5 ticks, nearest target instead of random top-3, search box `inflate(r, 2r, 2r)` (b1821a3), target cleared in `stop()` (d43c3cd); `Math.round` range instead of legacy truncation (initial port) |
 | Fuel-driven selector lifecycle | legacy `BasicEntityShip` fuel/task refresh → deferred refresh in `BasicEntityShip.aiStep` | PC | A: Selector refresh GameTest passes; M: exhaust/refuel during active combat; Fuel changes apply at the next safe server AI boundary; running Goals are stopped before replacement |
 | Watch closest | `EntityAIShipWatchClosest` → vanilla/custom look Goal in current ship setup | NA | Verify exact modern owner |
 | Look idle | `EntityAIShipLookIdle` → current look-around behavior | NA | Verify exact modern owner |
-| Open door | `EntityAIShipOpenDoor` → `ShipOpenDoorGoal` | NA | — |
+| Open door | `EntityAIShipOpenDoor` → `ShipOpenDoorGoal` | PC | A: path-point door/gate search with body-sized box, wooden doors only, 30-tick open time, gates face away with open/close sounds; not compiled or checked in game |
 
 ## Combat
 
