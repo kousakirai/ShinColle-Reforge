@@ -2,7 +2,7 @@ package com.lulan.shincolle.ai;
 
 import com.lulan.shincolle.entity.BasicEntityMount;
 import com.lulan.shincolle.entity.IShipCannonAttack;
-import com.lulan.shincolle.handler.ConfigHandler;
+import com.lulan.shincolle.utility.CombatHelper;
 import com.lulan.shincolle.reference.ID;
 import com.lulan.shincolle.utility.DebugProfiler;
 import net.minecraft.util.profiling.ProfilerFiller;
@@ -87,19 +87,17 @@ public class ShipRangeAttackGoal extends Goal {
 
     @Override
     public boolean canContinueToUse() {
-        // follow the mob's authoritative target: another goal may have switched or cleared it
-        LivingEntity current = this.entity.getTarget();
-        if (current == null || !current.isAlive()) {
+        if (this.host.getIsSitting()
+                || this.host.getStateMinor(ID.M.CraneState) > 0
+                || this.isMountedOnShipMount()) {
             return false;
         }
-        if (current != this.target) {
-            this.target = current;
-            this.onSightTime = 0;
+        // legacy shouldContinueExecuting: keep the cached target while still pathing,
+        // otherwise re-resolve the target through the start condition
+        if (this.target != null && this.target.isAlive() && !this.entity.getNavigation().isDone()) {
+            return true;
         }
-        return !this.host.getIsSitting()
-                && this.host.getStateMinor(ID.M.CraneState) <= 0
-                && !this.isMountedOnShipMount()
-                && this.canUseAnyRangedAttack();
+        return this.canUse();
     }
 
     @Override
@@ -196,12 +194,8 @@ public class ShipRangeAttackGoal extends Goal {
     private void updateAttackParms() {
         float atkSpd = this.host.getAttrs().getAttackSpeed();
         // attack delay = baseAttackSpeed / attackSpeed + fixedAttackDelay
-        this.maxDelayLight = Math.max(5,
-                (int) (ConfigHandler.baseAttackSpeed[1] / Math.max(atkSpd, 0.01F))
-                        + ConfigHandler.fixedAttackDelay[1]);
-        this.maxDelayHeavy = Math.max(10,
-                (int) (ConfigHandler.baseAttackSpeed[2] / Math.max(atkSpd, 0.01F))
-                        + ConfigHandler.fixedAttackDelay[2]);
+        this.maxDelayLight = CombatHelper.getAttackDelay(atkSpd, 1);
+        this.maxDelayHeavy = CombatHelper.getAttackDelay(atkSpd, 2);
         this.aimTime = (int) (20.0F * (150 - this.host.getLevel()) / 150.0F) + 10;
         this.range = this.host.getAttrs().getAttackRange();
         this.rangeSq = this.range * this.range;
