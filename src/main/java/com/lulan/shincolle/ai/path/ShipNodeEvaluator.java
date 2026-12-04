@@ -48,10 +48,12 @@ public class ShipNodeEvaluator extends NodeEvaluator {
     }
     @Override
     public Node getStart() {
-        // 1.10.2版: startpp = entity.boundingBox.minY + 0.5D のfloor
-        int x = Mth.floor(mob.getX());
+        // 1.10.2版: startpp = floor(minX), floor(minY + 0.5), floor(minZ).
+        // Nodes are the min corner of the body-sized box checked in getShipPathType, and
+        // getGoal already converts the target centre to that corner, so start from it too.
+        int x = Mth.floor(mob.getBoundingBox().minX);
         int y = Mth.floor(mob.getBoundingBox().minY + 0.5D);
-        int z = Mth.floor(mob.getZ());
+        int z = Mth.floor(mob.getBoundingBox().minZ);
         return getNode(x, y, z);
     }
 
