@@ -1029,6 +1029,25 @@ public abstract class BasicEntityShip extends TamableAnimal
             // apply IShipEffectItem effects (missile type, move type, speed)
             if (stack.getItem() instanceof IShipEffectItem eitem) {
 
+                // apply on-attack potion effects (same data the tooltip shows)
+                java.util.Map<Integer, int[]> onAttack = eitem.getEffectOnAttack(meta);
+                if (onAttack != null) {
+                    onAttack.forEach(this::mergeAttackEffect);
+                }
+
+                // enchant shell: potion list stored in the stack NBT
+                if (stack.getItem() instanceof com.lulan.shincolle.item.EquipAmmo && meta == 7 && stack.hasTag()) {
+                    net.minecraft.nbt.ListTag plist = stack.getTag().getList(
+                            com.lulan.shincolle.item.EquipAmmo.PLIST, net.minecraft.nbt.Tag.TAG_COMPOUND);
+                    for (int p = 0; p < plist.size(); p++) {
+                        net.minecraft.nbt.CompoundTag pt = plist.getCompound(p);
+                        this.mergeAttackEffect(pt.getInt(com.lulan.shincolle.item.EquipAmmo.PID), new int[]{
+                                pt.getInt(com.lulan.shincolle.item.EquipAmmo.PLEVEL),
+                                pt.getInt(com.lulan.shincolle.item.EquipAmmo.PTIME),
+                                pt.getInt(com.lulan.shincolle.item.EquipAmmo.PCHANCE)});
+                    }
+                }
+
                 // apply missile type
                 int mtype = eitem.getMissileType(meta);
                 if (mtype > 0) {
@@ -1070,6 +1089,19 @@ public abstract class BasicEntityShip extends TamableAnimal
         equip[ID.Attrs.SPD] *= (float) ConfigHandler.scaleShip[ID.AttrsBase.SPD];
         equip[ID.Attrs.MOV] *= (float) ConfigHandler.scaleShip[ID.AttrsBase.MOV];
         equip[ID.Attrs.HIT] *= (float) ConfigHandler.scaleShip[ID.AttrsBase.HIT];
+    }
+
+    /**
+     * Add an on-attack potion effect; when the same potion is already present the
+     * entry with the higher chance wins.
+     */
+    private void mergeAttackEffect(int potionId, int[] data) {
+        if (data == null || data.length < 3)
+            return;
+        int[] old = this.AttackEffectMap.get(potionId);
+        if (old == null || data[2] > old[2]) {
+            this.AttackEffectMap.put(potionId, data.clone());
+        }
     }
 
     /**
