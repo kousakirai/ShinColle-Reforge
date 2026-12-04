@@ -1,5 +1,7 @@
 package com.lulan.shincolle.entity;
 
+import com.lulan.shincolle.ai.ShipFollowOwnerGoal;
+import com.lulan.shincolle.ai.ShipGuardingGoal;
 import com.lulan.shincolle.ai.path.ShipMoveControl;
 import com.lulan.shincolle.ai.path.ShipNavigation;
 import com.lulan.shincolle.network.ModNetworking;
@@ -296,6 +298,11 @@ public abstract class BasicEntityMount extends TamableAnimal
 
         BasicEntityMount self = this;
 
+        // legacy mount AI: while the host ship rides the mount its own goals are blocked
+        // (getIsRiding), so the mount guards and follows the owner for it
+        this.goalSelector.addGoal(1, new ShipGuardingGoal(this));
+        this.goalSelector.addGoal(2, new ShipFollowOwnerGoal(this));
+
         // mount follow-host AI: follow the host ship when not ridden
         this.goalSelector.addGoal(1, new Goal() {
             private int pathfindCooldown = 0;
@@ -348,7 +355,8 @@ public abstract class BasicEntityMount extends TamableAnimal
         });
 
         // mount attack AI: attack host's target via delegated cannon attack
-        this.goalSelector.addGoal(2, new Goal() {
+        // (below follow owner: both use the LOOK flag, equal priority could not interrupt it)
+        this.goalSelector.addGoal(3, new Goal() {
             private Entity target;
             private int attackDelay = 0;
 
