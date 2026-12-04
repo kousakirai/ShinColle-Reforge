@@ -54,12 +54,10 @@ public class ShipAttackOnCollideGoal extends Goal {
     @Override
     public boolean canContinueToUse() {
         if (this.host == null) return false;
-        // follow the mob's authoritative target and keep the sit/ride guards while pathing
-        if (this.entity.isPassenger() || this.host.getIsSitting()) return false;
-        LivingEntity current = this.entity.getTarget();
-        if (current == null || !current.isAlive()) return false;
-        this.target = current;
-        return true;
+        if (this.target != null && this.target.isAlive() && !this.entity.getNavigation().isDone()) {
+            return true;
+        }
+        return this.canUse();
     }
 
     @Override
