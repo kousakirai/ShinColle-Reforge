@@ -1,6 +1,7 @@
 package com.lulan.shincolle.entity;
 
 import com.lulan.shincolle.ai.ShipAircraftAttackGoal;
+import com.lulan.shincolle.ai.ShipOpenDoorGoal;
 import com.lulan.shincolle.ai.path.ShipMoveControl;
 import com.lulan.shincolle.reference.ID;
 import com.lulan.shincolle.reference.unitclass.Attrs;
@@ -67,6 +68,8 @@ public abstract class BasicEntityAirplane extends BasicEntitySummon
         this.clearAITasks();
         this.clearAITargetTasks();
         this.goalSelector.addGoal(1, new ShipAircraftAttackGoal(this));
+        // legacy misc AI: aircraft open doors and gates they fly into
+        this.goalSelector.addGoal(11, new ShipOpenDoorGoal(this, true));
         // clearAITargetTasks() also clears Mob's current target.  Preserve the
         // target that was active before the selector rebuild, matching the
         // legacy airplane's atkTarget restoration.
