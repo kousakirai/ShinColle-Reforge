@@ -23,17 +23,20 @@ public class ShipPathFinderCore {
 
     public Path findPath(PathNavigationRegion region, Mob mob,
                          BlockPos targetPos, float maxRange) {
+        return findPath(region, mob, targetPos.getX() + 0.5, targetPos.getY(),
+                targetPos.getZ() + 0.5, maxRange);
+    }
+
+    /** Path to an exact target position (legacy entity paths used the target's feet position). */
+    public Path findPath(PathNavigationRegion region, Mob mob,
+                         double targetX, double targetY, double targetZ, float maxRange) {
 
         this.openSet.clear();
         this.evaluator.prepare(region, mob);
 
         // 開始・終了ノード生成 (1.10.2版のstartpp/endppに相当)
         Node startNode = evaluator.getStart();
-        Target goal    = evaluator.getGoal(
-                targetPos.getX() + 0.5,
-                targetPos.getY(),
-                targetPos.getZ() + 0.5
-        );
+        Target goal    = evaluator.getGoal(targetX, targetY, targetZ);
         Node endNode = goal; // TargetはNodeのサブクラス
 
         Path result = findPathBetween(startNode, endNode, maxRange);

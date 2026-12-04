@@ -3,6 +3,7 @@ package com.lulan.shincolle.ai.path;
 import com.lulan.shincolle.entity.IShipAttackBase;
 import com.lulan.shincolle.entity.IShipNavigator;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.navigation.FlyingPathNavigation;
 import net.minecraft.world.level.Level;
@@ -45,17 +46,32 @@ public class ShipNavigation extends FlyingPathNavigation {
     @Override
     @Nullable
     public Path createPath(BlockPos targetPos, int accuracy) {
-        // 探索範囲を構築 (1.10.2版: ChunkCache生成相当)
+        // 1.10.2版 getShipPathToXYZ: region = host position +-(range + 8)
+        return createShipPath(targetPos.getX() + 0.5, targetPos.getY(), targetPos.getZ() + 0.5,
+                mob.blockPosition(), 8);
+    }
+
+    /**
+     * 1.10.2版 getPathEntityToEntity: entity targets use the same custom finder, aimed at the
+     * target's feet, with the region centred one block above the host and range + 16 wide.
+     */
+    @Override
+    @Nullable
+    public Path createPath(Entity target, int accuracy) {
+        return createShipPath(target.getX(), target.getBoundingBox().minY, target.getZ(),
+                mob.blockPosition().above(), 16);
+    }
+
+    @Nullable
+    private Path createShipPath(double x, double y, double z, BlockPos center, int margin) {
         int range = (int) getPathSearchRange();
-        int i = range + 8;
-        BlockPos mobPos = mob.blockPosition();
+        int i = range + margin;
         PathNavigationRegion region = new PathNavigationRegion(
                 level,
-                mobPos.offset(-i, -i, -i),
-                mobPos.offset( i,  i,  i)
+                center.offset(-i, -i, -i),
+                center.offset( i,  i,  i)
         );
-
-        return this.shipPathFinder.findPath(region, mob, targetPos, range);
+        return this.shipPathFinder.findPath(region, mob, x, y, z, range);
     }
 
     /** Legacy getPathSearchRange: ships (IShipAttackBase) search 70 blocks, anything else 48. */
