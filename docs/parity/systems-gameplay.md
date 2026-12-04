@@ -13,6 +13,6 @@ Search/open only when the task touches this domain. Status codes: see `INDEX.md`
 
 | Feature | Legacy → current | St | Evidence / remaining |
 |---|---|---|---|
-| Config-driven behavior | legacy configs → `ConfigHandler` / current config | NA | — |
+| Config-driven behavior | legacy configs → `ConfigHandler` / current config | PC | Audit vs legacy ConfigHandler: scalar and array defaults match except expGain (heavy 5, heavy air 10) and limitShipAttrs caps (0.95), now aligned; existing config files keep saved values. Not ported: Item_Grudge/LightAmmo/HeavyAmmo, Max_Damage_Player (hard-coded 59), Slots_*_ByLevel configs |
 | Team/faction targeting | legacy Team/Target helpers → current `TeamData`, `TargetHelper` | PC | Audit vs legacy: TeamHelper and TargetHelper logic match. DIFF: EntityAbyssMissile is a plain Entity (legacy EntityLiving), so AA ships cannot target missiles; needs entity base-class change, not done |
 | World/resource progression | legacy worldgen/loot → current worldgen/loot/datagen | NA | Player progression parity |

@@ -15,5 +15,5 @@ Search/open only when the task touches this domain. Status codes: see `INDEX.md`
 | Feature | Legacy → current | St | Evidence / remaining |
 |---|---|---|---|
 | Owner/taming interaction | legacy `BasicEntityShip` and helpers → current `BasicEntityShip` / `TamableAnimal` | PC | Audit vs legacy: interaction order matches; training book now plays ship level-up sound. Kept repo baseline diffs: owner-only bucket/kit/book, name tag consumed |
-| Ship persistent state | legacy ship NBT/capability state → `CapaShipSavedValues` / current entity state | NA | — |
-| Inventory | legacy ship inventory capability/container → current `CapaShipInventory` / `ContainerShipInventory` | NA | — |
+| Ship persistent state | legacy ship NBT/capability state → `CapaShipSavedValues` / current entity state | PC | Audit vs legacy CapaShipSavedValues: loader reads every legacy ShipExtProps key (Minor, Display, Point, ShipFlags except IsMorph, Timer, Owner, uname); save layout is the compact current one. Old GuardDim 0 caveat already reported |
+| Inventory | legacy ship inventory capability/container → current `CapaShipInventory` / `ContainerShipInventory` | DIFF | Legacy mc-1.12.2 sizes item/equip slots by level, ship type and class (ShipInventoryHandler, 3-slot item pages, 6-slot equip pages, separate hand inventory); current CapaShipInventory is fixed 6 equip + 3x18 pages. Needs GUI, NBT and packet redesign; not changed, awaiting decision |
