@@ -86,6 +86,9 @@ public class ShipMoveControl extends MoveControl {
                 mob.setDeltaMovement(delta.x, delta.y - moveSpeed * 0.25D, delta.z);
                 moveSpeed *= 0.82F;
             }
+        } else if (dy > mob.maxUpStep() && dx * dx + dz * dz < 1D) {
+            // legacy: jump up a step when walking on land
+            mob.getJumpControl().jump();
         }
 
         mob.setSpeed(moveSpeed);
