@@ -14,6 +14,6 @@ Search/open only when the task touches this domain. Status codes: see `INDEX.md`
 
 | Feature | Legacy → current | St | Evidence / remaining |
 |---|---|---|---|
-| Owner/taming interaction | legacy `BasicEntityShip` and helpers → current `BasicEntityShip` / `TamableAnimal` | NA | — |
+| Owner/taming interaction | legacy `BasicEntityShip` and helpers → current `BasicEntityShip` / `TamableAnimal` | PC | Audit vs legacy: interaction order matches; training book now plays ship level-up sound. Kept repo baseline diffs: owner-only bucket/kit/book, name tag consumed |
 | Ship persistent state | legacy ship NBT/capability state → `CapaShipSavedValues` / current entity state | NA | — |
 | Inventory | legacy ship inventory capability/container → current `CapaShipInventory` / `ContainerShipInventory` | NA | — |

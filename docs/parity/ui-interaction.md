@@ -20,7 +20,7 @@ Search/open only when the task touches this domain. Status codes: see `INDEX.md`
 | Feature | Legacy → current | St | Evidence / remaining |
 |---|---|---|---|
 | Pointer / owner commands | legacy item/input flow → `PointerItem`, input/network handlers | PC | A: pointer menu/authorization GameTests; M: client sprint-hotbar shortcuts and wall occlusion; Server validates held pointer, mode, range, LOS, world bounds and menu context, while synchronizing all six pointer modes |
-| Fishing | legacy ship fishing behavior → current `EntityShipFishingHook` flow | NA | — |
+| Fishing | legacy ship fishing behavior → current `EntityShipFishingHook` flow | PC | Audit vs legacy: TaskHelper flow matches; hook entity rewritten to legacy passive lifecycle (fishHook cleared on removal, no duplicate loot); uncompiled; M: cast/wait/loot cycle and wander resumes after a catch |
 | Mount/riding | legacy mount flow → current mount entities/input | PC | A: mount input movement/validation/lease GameTests; M: summon visuals and sustained client steering; Restored eight Hime mount factories and a server-side ridden-movement fallback when vanilla travel makes no progress |
 
 ## Audio/Visual
