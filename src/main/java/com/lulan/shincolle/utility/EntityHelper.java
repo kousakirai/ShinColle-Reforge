@@ -223,13 +223,23 @@ public class EntityHelper {
      */
     public static boolean teleportShipToEntity(Mob ship, LivingEntity target,
                                                 double distanceSq, double yOffset) {
-        if (!ConfigHandler.canTeleport() || target == null || ship.level() != target.level()) {
+        if (target == null || ship.level() != target.level()) {
+            return false;
+        }
+        return teleportShipToPos(ship, target.getX(), target.getY() + yOffset, target.getZ(), distanceSq);
+    }
+
+    /**
+     * Teleport a ship to a position in its own dimension (legacy applyTeleport with a
+     * position): needs the canTeleport config, never targets an unloaded chunk, stops the
+     * current path and dismounts the ship on long-distance teleports.
+     */
+    public static boolean teleportShipToPos(Mob ship, double x, double y, double z, double distanceSq) {
+        if (!ConfigHandler.canTeleport()) {
             return false;
         }
 
-        double targetY = target.getY() + yOffset;
-        BlockPos targetPos = BlockPos.containing(target.getX(), targetY, target.getZ());
-        if (!ship.level().hasChunkAt(targetPos)) {
+        if (!ship.level().hasChunkAt(BlockPos.containing(x, y, z))) {
             return false;
         }
 
@@ -237,7 +247,7 @@ public class EntityHelper {
         if (distanceSq > 1024D && ship.isPassenger()) {
             ship.stopRiding();
         }
-        ship.teleportTo(target.getX(), targetY, target.getZ());
+        ship.teleportTo(x, y, z);
         return true;
     }
 

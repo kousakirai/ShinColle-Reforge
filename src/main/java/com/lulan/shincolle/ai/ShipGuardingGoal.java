@@ -7,6 +7,7 @@ import com.lulan.shincolle.handler.ConfigHandler;
 import com.lulan.shincolle.item.PointerItem;
 import com.lulan.shincolle.reference.ID;
 import com.lulan.shincolle.server.ServerDataManager;
+import com.lulan.shincolle.utility.EntityHelper;
 import com.lulan.shincolle.utility.FormationHelper;
 import com.lulan.shincolle.utility.LogHelper;
 import com.lulan.shincolle.utility.ParticleHelper;
@@ -248,7 +249,7 @@ public class ShipGuardingGoal extends Goal {
                 this.checkTP_D = 0;
                 LogHelper.debug("DEBUG: guard AI: distSQ > " + ConfigHandler.shipTeleport[1] +
                         " , teleport to target.");
-                this.hostEntity.teleportTo(pos[0], pos[1] + 0.75D, pos[2]);
+                EntityHelper.teleportShipToPos(this.hostEntity, pos[0], pos[1] + 0.75D, pos[2], this.distSq);
                 return;
             }
         }
@@ -257,7 +258,7 @@ public class ShipGuardingGoal extends Goal {
         if (this.checkTP_T > ConfigHandler.shipTeleport[0]) {
             this.checkTP_T = 0;
             LogHelper.debug("DEBUG: guard AI: stuck time exceeded, teleport to target.");
-            this.hostEntity.teleportTo(pos[0], pos[1] + 0.75D, pos[2]);
+            EntityHelper.teleportShipToPos(this.hostEntity, pos[0], pos[1] + 0.75D, pos[2], this.distSq);
         }
     }
 
