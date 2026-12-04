@@ -34,7 +34,8 @@ public class ShipAircraftAttackGoal extends Goal {
         if (!this.host.canFindTarget()) return false;
 
         LivingEntity target = this.host.getTarget();
-        if (target != null && target.isAlive() &&
+        // legacy: a freshly launched aircraft waits 20 ticks before engaging
+        if (this.host.tickCount > 20 && target != null && target.isAlive() &&
                 ((this.host.useAmmoLight() && this.host.hasAmmoLight()) ||
                         (this.host.useAmmoHeavy() && this.host.hasAmmoHeavy()))) {
             this.target = target;
@@ -48,7 +49,8 @@ public class ShipAircraftAttackGoal extends Goal {
         this.atkDelay = 0;
         this.maxDelay = (int) (ConfigHandler.baseAttackSpeed[4] / Math.max(this.host.getAttrs().getAttackSpeed(), 0.01F))
                 + ConfigHandler.fixedAttackDelay[4];
-        this.attackRange = this.host.useAmmoHeavy() && this.host.hasAmmoHeavy() ? 16.0F : 6.0F;
+        // legacy: range depends only on the heavy-ammo flag
+        this.attackRange = this.host.useAmmoHeavy() ? 16.0F : 6.0F;
         this.rangeSq = this.attackRange * this.attackRange;
 
         // init movement target position
@@ -63,27 +65,23 @@ public class ShipAircraftAttackGoal extends Goal {
     @Override
     public boolean canContinueToUse() {
         if (!this.host.canFindTarget()) return false;
-        LivingEntity current = this.host.getTarget();
-        if (current == null || !current.isAlive()) return false;
-        this.target = current;
-        return (this.host.useAmmoLight() && this.host.hasAmmoLight()) ||
-                (this.host.useAmmoHeavy() && this.host.hasAmmoHeavy());
+        // legacy shouldContinueExecuting: restart condition, or keep going while still moving
+        return this.canUse()
+                || (this.target != null && this.target.isAlive() && !this.host.getNavigation().isDone());
     }
 
     @Override
     public void stop() {
         this.target = null;
 
-        // ランダム移動も16tick後に任せる（即時呼び出し不要）
-        if ((this.host.tickCount & 15) == 0) {
-            double[] pos = this.host.useAmmoHeavy()
-                    ? BlockHelper.findRandomPosition(this.host, this.host, 12D, 4D, 2)
-                    : BlockHelper.findRandomPosition(this.host, this.host, 4.5D, 1.5D, 2);
+        // legacy resetTask: keep moving immediately, do not stop in the air
+        double[] pos = this.host.useAmmoHeavy()
+                ? BlockHelper.findRandomPosition(this.host, this.host, 12D, 4D, 2)
+                : BlockHelper.findRandomPosition(this.host, this.host, 4.5D, 1.5D, 2);
 
-            if (pos != null) {
-                this.randPos = pos;
-                this.host.getNavigation().moveTo(pos[0], pos[1], pos[2], 1D);
-            }
+        if (pos != null) {
+            this.randPos = pos;
+            this.host.getNavigation().moveTo(pos[0], pos[1], pos[2], 1D);
         }
     }
 
@@ -92,7 +90,11 @@ public class ShipAircraftAttackGoal extends Goal {
         if (this.target == null) return;
 
         boolean onSight = this.host.getSensing().hasLineOfSight(this.target);
-        double distSq = this.host.distanceToSqr(this.target);
+        // legacy aims 2 blocks above the target's feet
+        double dx = this.target.getX() - this.host.getX();
+        double dy = this.target.getY() + 2.0D - this.host.getY();
+        double dz = this.target.getZ() - this.host.getZ();
+        double distSq = dx * dx + dy * dy + dz * dz;
 
         // 16tickごとにのみナビゲーション更新
         if ((this.host.tickCount & 15) == 0) {
