@@ -75,16 +75,17 @@ public class ShipCarrierAttackGoal extends Goal {
 
     @Override
     public boolean canContinueToUse() {
-        // follow the mob's authoritative target: another goal may have switched or cleared it
-        LivingEntity current = this.entity.getTarget();
-        if (current == null || !current.isAlive()) {
+        if (this.host.getIsSitting()
+                || this.host.getStateMinor(ID.M.CraneState) > 0
+                || this.isMountedOnShipMount()) {
             return false;
         }
-        this.target = current;
-        return !this.host.getIsSitting()
-                && this.host.getStateMinor(ID.M.CraneState) <= 0
-                && !this.isMountedOnShipMount()
-                && this.canLaunchAnyAircraft();
+        // legacy shouldContinueExecuting: keep the cached target while still pathing,
+        // otherwise re-resolve the target through the start condition
+        if (this.target != null && this.target.isAlive() && !this.entity.getNavigation().isDone()) {
+            return true;
+        }
+        return this.canUse();
     }
 
     @Override
