@@ -27,4 +27,4 @@ Search/open only when the task touches this domain. Status codes: see `INDEX.md`
 
 | Feature | Legacy → current | St | Evidence / remaining |
 |---|---|---|---|
-| Emotion / reaction feedback | legacy packets/sounds/render state → current packets/sounds/emotion helpers | NA | — |
+| Emotion / reaction feedback | legacy packets/sounds/render state → current packets/sounds/emotion helpers | PC | Audit vs legacy ReactionHandler: `applyEmotesReaction` restored to legacy dispatch (type 0-6 chances/cooldowns → reaction* particle emotes, previously dead code behind a plain face switch); eat/full-food/kaitai emotes follow legacy InteractHelper (particle sets + shock AOE); uncompiled; M: caress/eat/command/idle/attack emotes visible; unchanged: legacy command case-1 fallthrough quirk not reproduced |
