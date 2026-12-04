@@ -3835,17 +3835,18 @@ public abstract class BasicEntityShip extends TamableAnimal
     }
 
     /**
-     * Get inventory page size.
+     * Get unlocked extra inventory pages (0~2). Each equipped drum unlocks one
+     * additional 18-slot page (legacy: DrumState = drum count).
      */
     public int getInventoryPageSize() {
-        return this.itemHandler.getInventoryPage();
+        return Math.max(0, Math.min(2, this.getStateMinor(ID.M.DrumState)));
     }
 
     /**
-     * Set inventory page size.
+     * Set unlocked extra inventory pages (drum count).
      */
     public void setInventoryPageSize(int par1) {
-        this.itemHandler.setInventoryPage(par1);
+        this.setStateMinor(ID.M.DrumState, par1);
     }
 
     // ========== Batch 2: Timer/Update Methods ==========
