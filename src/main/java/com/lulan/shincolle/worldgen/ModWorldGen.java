@@ -45,7 +45,7 @@ public class ModWorldGen {
     public static void init() {
         ShinColle.LOGGER.info("ShinColle: World generation configured.");
         ShinColle.LOGGER.info(
-                "ShinColle:   - Polymetallic Ore: overworld, Y 3-50, trapezoid distribution, vein size 7, 7 per chunk");
+                "ShinColle:   - Polymetallic Ore: overworld, Y 3-49 uniform, vein size 6, 7 per chunk (x3 in oceans)");
         ShinColle.LOGGER
                 .info("ShinColle:   - Polymetallic Gravel: ocean floors, Y -64 to 55, disk radius 2-3, 4 per chunk");
     }

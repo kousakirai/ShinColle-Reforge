@@ -3,7 +3,7 @@
     {
       "rolls": {
         "min": 1,
-        "max": 2,
+        "max": 3,
         "type": "minecraft:uniform"
       },
       "entries": [
@@ -21,7 +21,47 @@
         {
           "type": "minecraft:item",
           "name": "shincolle:ship_spawn_egg",
-          "weight": 2
+          "weight": 2,
+          "functions": [
+            {
+              "function": "minecraft:set_nbt",
+              "tag": "{BuildType:1b}"
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "shincolle:ship_spawn_egg",
+          "weight": 1,
+          "functions": [
+            {
+              "function": "minecraft:set_nbt",
+              "tag": "{ShipClass:15}"
+            }
+          ],
+          "conditions": [
+            {
+              "condition": "minecraft:random_chance",
+              "chance": 0.8
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "shincolle:ship_spawn_egg",
+          "weight": 1,
+          "functions": [
+            {
+              "function": "minecraft:set_nbt",
+              "tag": "{ShipClass:46}"
+            }
+          ],
+          "conditions": [
+            {
+              "condition": "minecraft:random_chance",
+              "chance": 0.8
+            }
+          ]
         }
       ]
     }

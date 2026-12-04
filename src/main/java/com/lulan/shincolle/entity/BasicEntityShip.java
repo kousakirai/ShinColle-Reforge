@@ -1029,6 +1029,25 @@ public abstract class BasicEntityShip extends TamableAnimal
             // apply IShipEffectItem effects (missile type, move type, speed)
             if (stack.getItem() instanceof IShipEffectItem eitem) {
 
+                // apply on-attack potion effects (same data the tooltip shows)
+                java.util.Map<Integer, int[]> onAttack = eitem.getEffectOnAttack(meta);
+                if (onAttack != null) {
+                    onAttack.forEach(this::mergeAttackEffect);
+                }
+
+                // enchant shell: potion list stored in the stack NBT
+                if (stack.getItem() instanceof com.lulan.shincolle.item.EquipAmmo && meta == 7 && stack.hasTag()) {
+                    net.minecraft.nbt.ListTag plist = stack.getTag().getList(
+                            com.lulan.shincolle.item.EquipAmmo.PLIST, net.minecraft.nbt.Tag.TAG_COMPOUND);
+                    for (int p = 0; p < plist.size(); p++) {
+                        net.minecraft.nbt.CompoundTag pt = plist.getCompound(p);
+                        this.mergeAttackEffect(pt.getInt(com.lulan.shincolle.item.EquipAmmo.PID), new int[]{
+                                pt.getInt(com.lulan.shincolle.item.EquipAmmo.PLEVEL),
+                                pt.getInt(com.lulan.shincolle.item.EquipAmmo.PTIME),
+                                pt.getInt(com.lulan.shincolle.item.EquipAmmo.PCHANCE)});
+                    }
+                }
+
                 // apply missile type
                 int mtype = eitem.getMissileType(meta);
                 if (mtype > 0) {
@@ -1070,6 +1089,16 @@ public abstract class BasicEntityShip extends TamableAnimal
         equip[ID.Attrs.SPD] *= (float) ConfigHandler.scaleShip[ID.AttrsBase.SPD];
         equip[ID.Attrs.MOV] *= (float) ConfigHandler.scaleShip[ID.AttrsBase.MOV];
         equip[ID.Attrs.HIT] *= (float) ConfigHandler.scaleShip[ID.AttrsBase.HIT];
+    }
+
+    /**
+     * Add an on-attack potion effect. Matches legacy BuffHelper.addEffectToAttackEffectMap:
+     * a later entry for the same potion replaces the earlier one.
+     */
+    private void mergeAttackEffect(int potionId, int[] data) {
+        if (data == null || data.length < 3)
+            return;
+        this.AttackEffectMap.put(potionId, data.clone());
     }
 
     /**
@@ -1806,18 +1835,48 @@ public abstract class BasicEntityShip extends TamableAnimal
     }
 
     /**
-     * apply emotes reaction. type: 0=normal,1=stranger,2=damaged,3=attack,4=idle
+     * Emotes dispatcher (legacy ReactionHandler). type: 0=caress head (owner), 1=caress head (stranger/no fuel),
+     * 2=damaged, 3=attack, 4=idle, 5=command, 6=shock. Each type has its own chance and emote cooldown.
      */
     public void applyEmotesReaction(int type) {
-        if (this.getEmotesTick() <= 0) {
-            switch (type) {
-                case 0 -> this.setStateEmotion(ID.S.Emotion, ID.Emotion.NORMAL, true);
-                case 1 -> this.setStateEmotion(ID.S.Emotion, ID.Emotion.O_O, true);
-                case 2 -> this.setStateEmotion(ID.S.Emotion, ID.Emotion.T_T, true);
-                case 3 -> this.setStateEmotion(ID.S.Emotion, ID.Emotion.ANGRY, true);
-                case 4 -> this.setStateEmotion(ID.S.Emotion, ID.Emotion.BORED, true);
+        switch (type) {
+            case 1 -> {
+                if (this.random.nextInt(9) == 0 && this.getEmotesTick() <= 0) {
+                    this.setEmotesTick(60);
+                    reactionStranger();
+                }
             }
-            this.setEmotesTick(20);
+            case 2 -> {
+                if (this.getEmotesTick() <= 10) {
+                    this.setEmotesTick(40);
+                    reactionDamaged();
+                }
+            }
+            case 3 -> {
+                if (this.random.nextInt(6) == 0 && this.getEmotesTick() <= 0) {
+                    this.setEmotesTick(60);
+                    reactionAttack();
+                }
+            }
+            case 4 -> {
+                if (this.random.nextInt(3) == 0 && this.getEmotesTick() <= 0) {
+                    this.setEmotesTick(20);
+                    reactionIdle();
+                }
+            }
+            case 5 -> {
+                if (this.random.nextInt(3) == 0 && this.getEmotesTick() <= 0) {
+                    this.setEmotesTick(25);
+                    reactionCommand();
+                }
+            }
+            case 6 -> reactionShock();
+            default -> {
+                if (this.random.nextInt(7) == 0 && this.getEmotesTick() <= 0) {
+                    this.setEmotesTick(50);
+                    reactionNormal();
+                }
+            }
         }
     }
 
@@ -3157,7 +3216,8 @@ public abstract class BasicEntityShip extends TamableAnimal
 
                         this.setShipLevel(lv, true);
 
-                        // level up sound
+                        // level up sound (legacy plays the ship voice and the vanilla jingle)
+                        this.playSound(ModSounds.SHIP_LEVEL.get(), 0.75F, 1F);
                         this.level().playSound(null, this.getX(), this.getY(), this.getZ(),
                                 SoundEvents.PLAYER_LEVELUP, this.getSoundSource(), 0.75F, 1F);
 
@@ -3775,17 +3835,18 @@ public abstract class BasicEntityShip extends TamableAnimal
     }
 
     /**
-     * Get inventory page size.
+     * Get unlocked extra inventory pages (0~2). Each equipped drum unlocks one
+     * additional 18-slot page (legacy: DrumState = drum count).
      */
     public int getInventoryPageSize() {
-        return this.itemHandler.getInventoryPage();
+        return Math.max(0, Math.min(2, this.getStateMinor(ID.M.DrumState)));
     }
 
     /**
-     * Set inventory page size.
+     * Set unlocked extra inventory pages (drum count).
      */
     public void setInventoryPageSize(int par1) {
-        this.itemHandler.setInventoryPage(par1);
+        this.setStateMinor(ID.M.DrumState, par1);
     }
 
     // ========== Batch 2: Timer/Update Methods ==========

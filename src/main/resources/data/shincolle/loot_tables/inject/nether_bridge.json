@@ -3,7 +3,7 @@
     {
       "rolls": {
         "min": 1,
-        "max": 2,
+        "max": 3,
         "type": "minecraft:uniform"
       },
       "entries": [
@@ -19,6 +19,12 @@
                 "max": 3,
                 "type": "minecraft:uniform"
               }
+            }
+          ],
+          "conditions": [
+            {
+              "condition": "minecraft:random_chance",
+              "chance": 0.8
             }
           ]
         },
@@ -50,7 +56,7 @@
         },
         {
           "type": "minecraft:item",
-          "name": "shincolle:abyss_metal",
+          "name": "shincolle:abyssium",
           "weight": 4,
           "functions": [
             {
@@ -65,7 +71,7 @@
         },
         {
           "type": "minecraft:item",
-          "name": "shincolle:polymetal_nodule",
+          "name": "shincolle:polymetal",
           "weight": 4,
           "functions": [
             {

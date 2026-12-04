@@ -1,6 +1,9 @@
 package com.lulan.shincolle.ai.path;
 
+import com.lulan.shincolle.entity.BasicEntityMount;
+import com.lulan.shincolle.entity.BasicEntityShip;
 import com.lulan.shincolle.entity.IShipNavigator;
+import com.lulan.shincolle.utility.FormationHelper;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.control.MoveControl;
 import net.minecraft.util.Mth;
@@ -51,6 +54,15 @@ public class ShipMoveControl extends MoveControl {
                 net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED) * this.speedModifier);
 
         // y軸移動 (1.10.2版: ShipMoveHelper.onUpdateMoveHelper内のy軸処理)
+        // legacy: ships in a formation move at the team's slowest speed + formation MOV buff
+        BasicEntityShip formationShip = mob instanceof BasicEntityShip ship ? ship
+                : mob instanceof BasicEntityMount mount && mount.getHostEntity() instanceof BasicEntityShip host ? host
+                : null;
+        float formationMov = FormationHelper.getFormationMOV(formationShip);
+        if (formationMov >= 0F) {
+            moveSpeed = formationMov * (float) this.speedModifier;
+        }
+
         Vec3 delta = mob.getDeltaMovement();
 
         if (canFlyNow()) {
@@ -74,6 +86,9 @@ public class ShipMoveControl extends MoveControl {
                 mob.setDeltaMovement(delta.x, delta.y - moveSpeed * 0.25D, delta.z);
                 moveSpeed *= 0.82F;
             }
+        } else if (dy > mob.maxUpStep() && dx * dx + dz * dz < 1D) {
+            // legacy: jump up a step when walking on land
+            mob.getJumpControl().jump();
         }
 
         mob.setSpeed(moveSpeed);

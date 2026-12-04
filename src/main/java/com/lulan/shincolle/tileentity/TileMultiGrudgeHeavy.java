@@ -4,7 +4,9 @@ import com.lulan.shincolle.client.gui.inventory.ContainerLargeShipyard;
 import com.lulan.shincolle.crafting.LargeRecipes;
 import com.lulan.shincolle.handler.ConfigHandler;
 import com.lulan.shincolle.init.ModBlockEntities;
+import com.lulan.shincolle.crafting.ShipCalc;
 import com.lulan.shincolle.init.ModItems;
+import com.lulan.shincolle.item.ShipSpawnEgg;
 import com.lulan.shincolle.item.IShipResourceItem;
 import com.lulan.shincolle.utility.LogHelper;
 
@@ -34,7 +36,41 @@ import net.minecraftforge.common.ForgeHooks;
  * Material storage: Tracks 4 material stock counts internally (grudge,
  * abyssium, ammo, polymetal)
  */
-public class TileMultiGrudgeHeavy extends BasicTileInventory implements MenuProvider, ITileFurnace {
+public class TileMultiGrudgeHeavy extends BasicTileInventory implements MenuProvider, ITileLiquidFurnace {
+
+    private final LavaFuelTank lavaTank = new LavaFuelTank(this::setChanged);
+
+    @Override
+    public int getFluidFuelAmount() {
+        return lavaTank.getFluidAmount();
+    }
+
+    @Override
+    public int consumeFluidFuel(int amount) {
+        return lavaTank.consume(amount);
+    }
+
+    @Override
+    public <T> net.minecraftforge.common.util.LazyOptional<T> getCapability(
+            net.minecraftforge.common.capabilities.Capability<T> cap, net.minecraft.core.Direction side) {
+        net.minecraftforge.common.util.LazyOptional<T> tank = lavaTank.getCapability(cap, side);
+        return tank.isPresent() ? tank : super.getCapability(cap, side);
+    }
+
+    @Override
+    public void invalidateCaps() {
+        super.invalidateCaps();
+        lavaTank.invalidate();
+    }
+
+    /** legacy decrLiquidFuel: 40 mB lava = 800 fuel value, scaled by fuel magnification */
+    private void decrLiquidFuel() {
+        if (getPowerMax() - getPowerRemained() >= LavaFuelTank.STEP_POWER_NEEDED
+                && lavaTank.getFluidAmount() >= LavaFuelTank.STEP_AMOUNT) {
+            int amount = lavaTank.consume(LavaFuelTank.STEP_AMOUNT) * 20;
+            setPowerRemained(getPowerRemained() + (int) (amount * getFuelMagni()));
+        }
+    }
 
     public static final int SLOTS_NUM = 10;
     public static final int SLOT_OUTPUT = 0;
@@ -269,15 +305,7 @@ public class TileMultiGrudgeHeavy extends BasicTileInventory implements MenuProv
         if (buildType == 0)
             return false;
         ItemStack output = inventory.getStackInSlot(SLOT_OUTPUT);
-        if (!output.isEmpty() || powerGoal <= 0)
-            return false;
-
-        // Verify stock is sufficient for build requirements
-        for (int i = 0; i < 4; i++) {
-            if (matsStock[i] < matsBuild[i])
-                return false;
-        }
-        return true;
+        return output.isEmpty() && powerGoal > 0;
     }
 
     public int getPowerRemainingScaled(int pixels) {
@@ -309,39 +337,43 @@ public class TileMultiGrudgeHeavy extends BasicTileInventory implements MenuProv
         if (powerRemained >= POWER_MAX)
             return;
 
-        ItemStack fuelStack = inventory.getStackInSlot(SLOT_FUEL);
-        if (fuelStack.isEmpty())
-            return;
+        // legacy: scan every non-output slot, consume at most one fuel item per tick
+        for (int slot = SLOT_OUTPUT + 1; slot < SLOTS_NUM; slot++) {
+            ItemStack fuelStack = inventory.getStackInSlot(slot);
+            if (fuelStack.isEmpty())
+                continue;
 
-        int fuelValue = 0;
+            int fuelValue = 0;
 
-        // Priority 1: Grudge items use a fixed base burn value
-        if (fuelStack.is(ModItems.GRUDGE.get())) {
-            fuelValue = (int) (2400 * FUEL_MAGN);
-        } else {
-            // Priority 2: Any vanilla/modded furnace fuel
-            int burnTime = ForgeHooks.getBurnTime(fuelStack, null);
-            if (burnTime > 0) {
-                fuelValue = (int) (burnTime * FUEL_MAGN);
-            }
-        }
-
-        if (fuelValue > 0 && powerRemained + fuelValue <= POWER_MAX) {
-            // Handle container items (e.g., lava bucket -> empty bucket)
-            ItemStack containerStack = fuelStack.getCraftingRemainingItem();
-            if (!containerStack.isEmpty() && fuelStack.getCount() > 1) {
-                // Cannot consume stacked items that leave a container
-                return;
+            // Grudge in the fuel slot burns at a fixed value (other slots keep it as stock material)
+            if (fuelStack.is(ModItems.GRUDGE.get())) {
+                if (slot != SLOT_FUEL)
+                    continue;
+                fuelValue = (int) (2400 * FUEL_MAGN);
+            } else {
+                // Any vanilla/modded furnace fuel
+                int burnTime = ForgeHooks.getBurnTime(fuelStack, null);
+                if (burnTime > 0) {
+                    fuelValue = (int) (burnTime * FUEL_MAGN);
+                }
             }
 
-            fuelStack.shrink(1);
-            powerRemained += fuelValue;
+            if (fuelValue > 0 && powerRemained + fuelValue <= POWER_MAX) {
+                // container items (e.g., lava bucket -> empty bucket) cannot be consumed from a stack
+                ItemStack containerStack = fuelStack.getCraftingRemainingItem();
+                if (!containerStack.isEmpty() && fuelStack.getCount() > 1) {
+                    continue;
+                }
 
-            if (fuelStack.isEmpty()) {
-                // Replace with container item if applicable (e.g., empty bucket)
-                inventory.setStackInSlot(SLOT_FUEL, containerStack.isEmpty() ? ItemStack.EMPTY : containerStack.copy());
+                fuelStack.shrink(1);
+                powerRemained += fuelValue;
+
+                if (fuelStack.isEmpty()) {
+                    inventory.setStackInSlot(slot, containerStack.isEmpty() ? ItemStack.EMPTY : containerStack.copy());
+                }
+                setChanged();
+                break;
             }
-            setChanged();
         }
     }
 
@@ -349,10 +381,43 @@ public class TileMultiGrudgeHeavy extends BasicTileInventory implements MenuProv
      * Recycle input items into material stock
      */
     private void recycleInputSlots() {
-        for (int i = 2; i < SLOTS_NUM; i++) {
+        for (int i = SLOT_OUTPUT + 1; i < SLOTS_NUM; i++) {
             ItemStack stack = inventory.getStackInSlot(i);
             if (stack.isEmpty())
                 continue;
+
+            // ship egg: recycle into its kaitai materials (legacy addMaterialStock)
+            if (stack.getItem() instanceof ShipSpawnEgg) {
+                boolean canAdd = true;
+                for (int j = 0; j < 4; j++) {
+                    if (matsStock[j] > MAX_STOCK) {
+                        canAdd = false;
+                        break;
+                    }
+                }
+                if (!canAdd) continue;
+
+                int[] total = new int[4];
+                for (ItemStack kaitai : ShipCalc.getKaitaiItems(ShipSpawnEgg.getShipClass(stack))) {
+                    if (kaitai == null || kaitai.isEmpty()
+                            || !(kaitai.getItem() instanceof IShipResourceItem kaitaiRes)) {
+                        total = null;
+                        break;
+                    }
+                    int[] addMats = kaitaiRes.getResourceValue(0);
+                    for (int k = 0; k < 4; k++) {
+                        total[k] += addMats[k] * kaitai.getCount() * (ConfigHandler.easyMode() ? 10 : 1);
+                    }
+                }
+                if (total == null) continue;
+
+                for (int k = 0; k < 4; k++) {
+                    matsStock[k] += total[k];
+                }
+                stack.shrink(1);
+                setChanged();
+                return; // legacy: one item per tick
+            }
 
             // Use IShipResourceItem interface (matches original addMaterialStock)
             if (stack.getItem() instanceof IShipResourceItem resource) {
@@ -375,8 +440,61 @@ public class TileMultiGrudgeHeavy extends BasicTileInventory implements MenuProv
                 }
                 stack.shrink(1);
                 setChanged();
+                return; // legacy: one item per tick
             }
         }
+    }
+
+    /**
+     * Release mode (legacy invMode 1): output one block/container (9 units, 90 in
+     * easy mode) or one single item (1 unit, 10 in easy mode) per tick of the selected material.
+     */
+    private void releaseSelectedMaterial() {
+        int mat = Math.max(0, Math.min(selectMat, 3));
+        int compressNum = ConfigHandler.easyMode() ? 90 : 9;
+        int normalNum = ConfigHandler.easyMode() ? 10 : 1;
+        if (matsStock[mat] >= compressNum) {
+            if (outputMaterialToSlot(mat, true)) {
+                matsStock[mat] -= compressNum;
+                setChanged();
+            }
+        } else if (matsStock[mat] >= normalNum) {
+            if (outputMaterialToSlot(mat, false)) {
+                matsStock[mat] -= normalNum;
+                setChanged();
+            }
+        }
+    }
+
+    private boolean outputMaterialToSlot(int mat, boolean compress) {
+        net.minecraft.world.item.Item item;
+        if (compress) {
+            item = switch (mat) {
+                case 0 -> ModItems.GRUDGE_BLOCK_ITEM.get();
+                case 1 -> ModItems.ABYSSIUM_BLOCK_ITEM.get();
+                case 2 -> ModItems.AMMO_1.get();
+                default -> ModItems.POLYMETAL_BLOCK_ITEM.get();
+            };
+        } else {
+            item = switch (mat) {
+                case 0 -> ModItems.GRUDGE.get();
+                case 1 -> ModItems.ABYSS_METAL.get();
+                case 2 -> ModItems.AMMO.get();
+                default -> ModItems.POLYMETAL_NODULE.get();
+            };
+        }
+        for (int i = SLOT_OUTPUT + 1; i < SLOTS_NUM; i++) {
+            ItemStack cur = inventory.getStackInSlot(i);
+            if (cur.isEmpty()) {
+                inventory.setStackInSlot(i, new ItemStack(item));
+                return true;
+            }
+            if (cur.is(item) && cur.getCount() < cur.getMaxStackSize()) {
+                cur.grow(1);
+                return true;
+            }
+        }
+        return false;
     }
 
     // ==================== Tick Logic ====================
@@ -393,13 +511,8 @@ public class TileMultiGrudgeHeavy extends BasicTileInventory implements MenuProv
             LogHelper.debug("LARGE SHIPYARD: build complete, result=" + result);
         }
 
-        // Deduct consumed materials from stock
-        for (int i = 0; i < 4; i++) {
-            matsStock[i] -= matsBuild[i];
-            if (matsStock[i] < 0)
-                matsStock[i] = 0;
-        }
-
+        // Build materials were moved from stock into the build bin when the player
+        // added them (legacy), so nothing is deducted here.
         powerConsumed = 0;
         powerGoal = 0;
 
@@ -408,7 +521,7 @@ public class TileMultiGrudgeHeavy extends BasicTileInventory implements MenuProv
             buildType = 0;
             matsBuild = new int[4];
         } else if (buildType == 3 || buildType == 4) {
-            // Loop build: check if stock is sufficient for another cycle
+            // Loop build (legacy setRepeatBuild): take the next cycle's materials from stock
             boolean canLoop = true;
             for (int i = 0; i < 4; i++) {
                 if (matsStock[i] < matsBuild[i]) {
@@ -416,7 +529,11 @@ public class TileMultiGrudgeHeavy extends BasicTileInventory implements MenuProv
                     break;
                 }
             }
-            if (!canLoop) {
+            if (canLoop) {
+                for (int i = 0; i < 4; i++) {
+                    matsStock[i] -= matsBuild[i];
+                }
+            } else {
                 // Insufficient materials for next loop cycle, stop building
                 buildType = 0;
                 matsBuild = new int[4];
@@ -438,19 +555,26 @@ public class TileMultiGrudgeHeavy extends BasicTileInventory implements MenuProv
         }
 
         decrItemFuel();
+        decrLiquidFuel();
 
         if (invMode == 0) {
             recycleInputSlots();
+        } else {
+            releaseSelectedMaterial();
         }
 
         if (isBuilding()) {
-            ItemStack fuelStack = inventory.getStackInSlot(SLOT_FUEL);
-            if (!fuelStack.isEmpty() && fuelStack.is(ModItems.INSTANT_CON_MAT.get())) {
-                fuelStack.shrink(1);
-                if (fuelStack.isEmpty()) {
-                    inventory.setStackInSlot(SLOT_FUEL, ItemStack.EMPTY);
+            for (int i = SLOT_OUTPUT + 1; i < SLOTS_NUM; i++) {
+                ItemStack instant = inventory.getStackInSlot(i);
+                if (!instant.isEmpty() && instant.is(ModItems.INSTANT_CON_MAT.get())) {
+                    instant.shrink(1);
+                    if (instant.isEmpty()) {
+                        inventory.setStackInSlot(i, ItemStack.EMPTY);
+                    }
+                    powerConsumed += POWER_INSTANT;
+                    setChanged();
+                    break;
                 }
-                powerConsumed += POWER_INSTANT;
             }
 
             if (powerRemained >= BUILD_SPEED) {
@@ -490,8 +614,10 @@ public class TileMultiGrudgeHeavy extends BasicTileInventory implements MenuProv
         tag.putInt("PowerRemained", powerRemained);
         tag.putInt("PowerGoal", powerGoal);
         tag.putBoolean("Active", isActive);
+        lavaTank.save(tag);
         tag.putIntArray("MatsStock", matsStock);
         tag.putIntArray("MatsBuild", matsBuild);
+        tag.putBoolean("BuildMatsMoved", true);
         if (hasCorePos) {
             tag.putInt("CoreX", corePos.getX());
             tag.putInt("CoreY", corePos.getY());
@@ -509,6 +635,7 @@ public class TileMultiGrudgeHeavy extends BasicTileInventory implements MenuProv
         powerRemained = tag.getInt("PowerRemained");
         powerGoal = tag.getInt("PowerGoal");
         isActive = tag.getBoolean("Active");
+        lavaTank.read(tag);
         if (tag.contains("MatsStock")) {
             int[] arr = tag.getIntArray("MatsStock");
             if (arr.length == 4)
@@ -518,6 +645,14 @@ public class TileMultiGrudgeHeavy extends BasicTileInventory implements MenuProv
             int[] arr = tag.getIntArray("MatsBuild");
             if (arr.length == 4)
                 matsBuild = arr;
+        }
+        if (!tag.getBoolean("BuildMatsMoved")) {
+            // older saves kept build materials inside the stock too; move them out now
+            for (int i = 0; i < 4; i++) {
+                int take = Math.min(matsBuild[i], matsStock[i]);
+                matsBuild[i] = take;
+                matsStock[i] -= take;
+            }
         }
         if (tag.contains("CoreX")) {
             corePos = new BlockPos(tag.getInt("CoreX"), tag.getInt("CoreY"), tag.getInt("CoreZ"));

@@ -245,6 +245,8 @@ public class ShipFollowOwnerGoal extends Goal {
                 }
             }
 
+            // legacy: refresh the target-position marker only every 16 ticks
+            if (this.hostEntity.tickCount % 16 == 0) {
                 if (owner instanceof ServerPlayer player) {
                     boolean showPart = com.lulan.shincolle.handler.ConfigHandler.alwaysShowTeamCircle() ||
                             player.getMainHandItem().getItem() instanceof com.lulan.shincolle.item.PointerItem ||
@@ -253,6 +255,7 @@ public class ShipFollowOwnerGoal extends Goal {
                         ParticleHelper.spawnTeamCircleAtPlayer(player, pos[0], pos[1], pos[2], 6);
                     }
                 }
+            }
 
             if (host.getStateFlag(ID.F.PickItem))
                 this.maxDistSq = 64D;

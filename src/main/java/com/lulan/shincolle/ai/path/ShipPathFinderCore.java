@@ -23,17 +23,20 @@ public class ShipPathFinderCore {
 
     public Path findPath(PathNavigationRegion region, Mob mob,
                          BlockPos targetPos, float maxRange) {
+        return findPath(region, mob, targetPos.getX() + 0.5, targetPos.getY(),
+                targetPos.getZ() + 0.5, maxRange);
+    }
+
+    /** Path to an exact target position (legacy entity paths used the target's feet position). */
+    public Path findPath(PathNavigationRegion region, Mob mob,
+                         double targetX, double targetY, double targetZ, float maxRange) {
 
         this.openSet.clear();
         this.evaluator.prepare(region, mob);
 
         // 開始・終了ノード生成 (1.10.2版のstartpp/endppに相当)
         Node startNode = evaluator.getStart();
-        Target goal    = evaluator.getGoal(
-                targetPos.getX() + 0.5,
-                targetPos.getY(),
-                targetPos.getZ() + 0.5
-        );
+        Target goal    = evaluator.getGoal(targetX, targetY, targetZ);
         Node endNode = goal; // TargetはNodeのサブクラス
 
         Path result = findPathBetween(startNode, endNode, maxRange);
@@ -84,11 +87,15 @@ public class ShipPathFinderCore {
             for (int i = 0; i < neighborCount; i++) {
                 Node neighbor = neighbors[i];
 
-                // 1.10.2版: pp.distanceFromOrigin < range のチェック
-                if (distSq(startNode, neighbor) > maxRange * maxRange) continue;
+                // 1.10.2版: candidates must be within range of the target ...
+                if (distSq(neighbor, endNode) >= maxRange * maxRange) continue;
 
                 // 1.10.2版: 曼哈頓距離でコスト計算
                 float dist      = manhattan(current, neighbor);        // 1.10.2: distanceManhattan
+
+                // ... and the walked path length (distanceFromOrigin) must stay below range
+                neighbor.walkedDistance = current.walkedDistance + dist;
+                if (neighbor.walkedDistance >= maxRange) continue;
                 float costMalus = neighbor.costMalus;
                 float newG      = current.g + dist + costMalus;        // 1.10.2: totalPathDistance + cost
 

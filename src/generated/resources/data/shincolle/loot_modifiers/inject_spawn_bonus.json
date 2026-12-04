@@ -1,0 +1,10 @@
+{
+  "type": "shincolle:inject_table",
+  "conditions": [
+    {
+      "condition": "forge:loot_table_id",
+      "loot_table_id": "minecraft:chests/spawn_bonus_chest"
+    }
+  ],
+  "table": "shincolle:inject/spawn_bonus"
+}

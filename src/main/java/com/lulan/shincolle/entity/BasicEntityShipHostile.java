@@ -320,7 +320,7 @@ public abstract class BasicEntityShipHostile extends Mob
         this.goalSelector.addGoal(15, new ShipAttackOnCollideGoal(this, 1.0D));
         // watch + look idle
         this.goalSelector.addGoal(25,
-                new LookAtPlayerGoal(this, Player.class, 8.0F));
+                new LookAtPlayerGoal(this, Player.class, 8.0F, 0.1F));
         this.goalSelector.addGoal(26, new RandomLookAroundGoal(this));
     }
 

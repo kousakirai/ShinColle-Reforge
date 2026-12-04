@@ -4,10 +4,15 @@ import com.lulan.shincolle.entity.IShipAircraftAttack;
 import com.lulan.shincolle.entity.IShipCannonAttack;
 import com.lulan.shincolle.entity.IShipGuardian;
 import com.lulan.shincolle.handler.ConfigHandler;
+import com.lulan.shincolle.item.PointerItem;
 import com.lulan.shincolle.reference.ID;
+import com.lulan.shincolle.server.ServerDataManager;
+import com.lulan.shincolle.utility.EntityHelper;
 import com.lulan.shincolle.utility.FormationHelper;
 import com.lulan.shincolle.utility.LogHelper;
+import com.lulan.shincolle.utility.ParticleHelper;
 import com.lulan.shincolle.utility.TargetHelper;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
@@ -244,7 +249,7 @@ public class ShipGuardingGoal extends Goal {
                 this.checkTP_D = 0;
                 LogHelper.debug("DEBUG: guard AI: distSQ > " + ConfigHandler.shipTeleport[1] +
                         " , teleport to target.");
-                this.hostEntity.teleportTo(pos[0], pos[1] + 0.75D, pos[2]);
+                EntityHelper.teleportShipToPos(this.hostEntity, pos[0], pos[1] + 0.75D, pos[2], this.distSq);
                 return;
             }
         }
@@ -253,7 +258,27 @@ public class ShipGuardingGoal extends Goal {
         if (this.checkTP_T > ConfigHandler.shipTeleport[0]) {
             this.checkTP_T = 0;
             LogHelper.debug("DEBUG: guard AI: stuck time exceeded, teleport to target.");
-            this.hostEntity.teleportTo(pos[0], pos[1] + 0.75D, pos[2]);
+            EntityHelper.teleportShipToPos(this.hostEntity, pos[0], pos[1] + 0.75D, pos[2], this.distSq);
+        }
+    }
+
+    /**
+     * Show the formation guard position to the owner, like legacy: only while a Pointer is
+     * held (or the team-circle option is always on) and only inside the ship's dimension.
+     */
+    private void showFormationMarker(int teamId) {
+        int uid = this.host.getPlayerUID();
+        if (uid <= 0 || this.hostEntity.level().isClientSide()) {
+            return;
+        }
+        ServerPlayer owner = ServerDataManager.getPlayerByUID(uid);
+        if (owner == null || owner.level() != this.hostEntity.level()) {
+            return;
+        }
+        if (ConfigHandler.alwaysShowTeamCircle()
+                || owner.getMainHandItem().getItem() instanceof PointerItem
+                || owner.getOffhandItem().getItem() instanceof PointerItem) {
+            ParticleHelper.spawnTeamCircleAtPlayer(owner, pos[0], pos[1], pos[2], teamId);
         }
     }
 
@@ -365,7 +390,7 @@ public class ShipGuardingGoal extends Goal {
 
         if (this.guarded != null) {
             // guarded entity is dead or invalid
-            if (!this.guarded.isAlive()) {
+            if (!this.guarded.isAlive() || this.guarded.level() != this.hostEntity.level()) {
                 host.setGuardedPos(-1, -1, -1, 0, 0);
                 host.setGuardedEntity(null);
                 host.setStateFlag(ID.F.CanFollow, true);
@@ -390,6 +415,12 @@ public class ShipGuardingGoal extends Goal {
                     guardPosOld[0] = guarded.getX();
                     guardPosOld[1] = guarded.getY();
                     guardPosOld[2] = guarded.getZ();
+                    // moving marker at the new formation position
+                    this.showFormationMarker(4);
+                }
+                // refresh the marker every 16 ticks
+                if (this.hostEntity.tickCount % 16 == 0) {
+                    this.showFormationMarker(6);
                 }
             }
             // no formation - just follow guarded entity directly
@@ -407,7 +438,8 @@ public class ShipGuardingGoal extends Goal {
         }
 
         // if guard Y <= 0, cancel guard mode
-        if (pos[1] <= 0) {
+        // legacy: guard data of another dimension is dropped and the ship goes back to following
+        if (pos[1] <= 0 || !EntityHelper.isGuardDimension(this.hostEntity.level(), host.getGuardedPos(3))) {
             host.setGuardedPos(-1, -1, -1, 0, 0);
             host.setGuardedEntity(null);
             host.setStateFlag(ID.F.CanFollow, true);

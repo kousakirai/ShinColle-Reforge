@@ -255,6 +255,8 @@ public class PointerItem extends BasicItem {
                                     new int[]{player.getId(), 0, ship.getId()}));
                             return true;
                         }
+                        // legacy: an own ship that is not in the team falls through to the
+                        // air-click handling below (mode change / clear team)
                     } else {
                         if (teamSlot >= 0) {
                             // Already in team: set focus
@@ -300,15 +302,18 @@ public class PointerItem extends BasicItem {
 
             } else {
                 // Sneak only: cycle pointer mode
+                // legacy mode cycle; also leaves the caress modes (3-5)
                 switch (mode) {
-                    case MODE_SINGLE:
-                        mode = MODE_GROUP;
-                        break;
-                    case MODE_GROUP:
+                    case 1:
+                    case 4:
                         mode = MODE_FORMATION;
                         break;
-                    default:
+                    case 2:
+                    case 5:
                         mode = MODE_SINGLE;
+                        break;
+                    default:
+                        mode = MODE_GROUP;
                         break;
                 }
                 setMode(stack, mode);
@@ -453,7 +458,7 @@ public class PointerItem extends BasicItem {
             ModNetworking.sendToServer(new C2SGUIInputPacket(
                     C2SGUIInputPacket.SetMove,
                     new int[]{player.getId(), 0, mode, 1,
-                            (int) target.getX(), (int) target.getY(), (int) target.getZ()}));
+                            Mth.floor(target.getX()), (int) target.getY(), Mth.floor(target.getZ())}));
             ParticleHelper.spawnAttackParticleAt(target.getX(), target.getY(), target.getZ(), (byte)2);
         }
     }

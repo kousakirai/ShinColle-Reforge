@@ -1,7 +1,9 @@
 package com.lulan.shincolle.ai.path;
 
+import com.lulan.shincolle.entity.IShipAttackBase;
 import com.lulan.shincolle.entity.IShipNavigator;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.navigation.FlyingPathNavigation;
 import net.minecraft.world.level.Level;
@@ -18,6 +20,11 @@ public class ShipNavigation extends FlyingPathNavigation {
 
     private final ShipPathFinderCore shipPathFinder;
     private final boolean canFly;
+
+    // legacy stuck check state (ShipPathNavigate.checkForStuck)
+    private int pathTicks;
+    private int ticksAtLastPos;
+    private Vec3 lastPosCheck = Vec3.ZERO;
 
     public ShipNavigation(Mob mob, Level level, boolean canFly) {
         super(mob, level);
@@ -39,23 +46,96 @@ public class ShipNavigation extends FlyingPathNavigation {
     @Override
     @Nullable
     public Path createPath(BlockPos targetPos, int accuracy) {
-        // 探索範囲を構築 (1.10.2版: ChunkCache生成相当)
-        int range = (int) getPathSearchRange();
-        int i = range + 8;
-        BlockPos mobPos = mob.blockPosition();
-        PathNavigationRegion region = new PathNavigationRegion(
-                level,
-                mobPos.offset(-i, -i, -i),
-                mobPos.offset( i,  i,  i)
-        );
-
-        return this.shipPathFinder.findPath(region, mob, targetPos, range);
+        // 1.10.2版 getShipPathToXYZ: region = host position +-(range + 8)
+        return createShipPath(targetPos.getX() + 0.5, targetPos.getY(), targetPos.getZ() + 0.5,
+                mob.blockPosition(), 8);
     }
 
-    /** 1.10.2版: getPathSearchRange相当 */
+    /**
+     * 1.10.2版 getPathEntityToEntity: entity targets use the same custom finder, aimed at the
+     * target's feet, with the region centred one block above the host and range + 16 wide.
+     */
+    @Override
+    @Nullable
+    public Path createPath(Entity target, int accuracy) {
+        return createShipPath(target.getX(), target.getBoundingBox().minY, target.getZ(),
+                mob.blockPosition().above(), 16);
+    }
+
+    @Nullable
+    private Path createShipPath(double x, double y, double z, BlockPos center, int margin) {
+        int range = (int) getPathSearchRange();
+        int i = range + margin;
+        PathNavigationRegion region = new PathNavigationRegion(
+                level,
+                center.offset(-i, -i, -i),
+                center.offset( i,  i,  i)
+        );
+        return this.shipPathFinder.findPath(region, mob, x, y, z, range);
+    }
+
+    /** Legacy getPathSearchRange: ships (IShipAttackBase) search 70 blocks, anything else 48. */
     public float getPathSearchRange() {
-        // IShipAttackBaseの判定はmobのインスタンスで行う
-        return 48F; // 必要に応じてmobの型で70/48を切り替え
+        return this.mob instanceof IShipAttackBase ? 70F : 48F;
+    }
+
+    @Override
+    public boolean moveTo(@Nullable Path newPath, double speed) {
+        boolean moving = super.moveTo(newPath, speed);
+        if (moving) {
+            this.ticksAtLastPos = this.pathTicks;
+            this.lastPosCheck = entityCheckPos();
+        }
+        return moving;
+    }
+
+    /** Legacy getEntityPosition: feet position raised by half a block. */
+    private Vec3 entityCheckPos() {
+        return new Vec3(mob.getX(), mob.getY() + 0.5D, mob.getZ());
+    }
+
+    /**
+     * Legacy checkForStuck: every 32 path ticks a ship that moved less than a block is pushed
+     * towards the next path point (and jumps half of the time); stuck for over 100 ticks
+     * drops the path. (Legacy compared dx against +0.2 on both sides of the lower push; the
+     * negative side is -0.2 here.)
+     */
+    private void checkForStuck(Vec3 pos) {
+        int checkTick = this.pathTicks - this.ticksAtLastPos;
+        if (checkTick % 32 != 0) {
+            return;
+        }
+
+        boolean isStuck = false;
+        if (pos.distanceToSqr(this.lastPosCheck) < 1D) {
+            isStuck = true;
+            if (this.path != null && !this.path.isDone()) {
+                Vec3 next = this.path.getNextEntityPos(mob);
+                float dx = (float) (next.x - mob.getX());
+                float dz = (float) (next.z - mob.getZ());
+                double pushX = dx > 0.1F ? 1D : dx < -0.1F ? -1D : 0D;
+                double pushZ = dz > 0.1F ? 1D : dz < -0.1F ? -1D : 0D;
+                double motionX = this.speedModifier * 0.5D * pushX;
+                double motionZ = this.speedModifier * 0.5D * pushZ;
+                if (mob.getRandom().nextInt(2) == 0) {
+                    mob.getJumpControl().jump();
+                    float boost = mob.getSpeed() * 0.35F;
+                    if (dx > 0.2F) motionX += boost;
+                    if (dx < -0.2F) motionX -= boost;
+                    if (dz > 0.2F) motionZ += boost;
+                    if (dz < -0.2F) motionZ -= boost;
+                }
+                mob.setDeltaMovement(motionX, mob.getDeltaMovement().y, motionZ);
+            }
+        }
+
+        if (checkTick > 100) {
+            if (isStuck) {
+                this.stop();
+            }
+            this.ticksAtLastPos = this.pathTicks;
+        }
+        this.lastPosCheck = pos;
     }
 
     /** pathFollow: isDirectPathBetweenPoints によるショートカット判定を追加 */
@@ -63,6 +143,7 @@ public class ShipNavigation extends FlyingPathNavigation {
     protected void followThePath() {
         // バニラのfollowThePath呼び出し
         super.followThePath();
+        this.pathTicks++;
 
         // 1.10.2版のpathFollow内ショートカット処理
         // 「y高度が異なる点を探し、そこまでの直線移動が可能なら経由点を飛ばす」
@@ -93,6 +174,8 @@ public class ShipNavigation extends FlyingPathNavigation {
                 break;
             }
         }
+
+        this.checkForStuck(entityCheckPos());
     }
 
     /** 1.10.2版: isDirectPathBetweenPoints の移植
