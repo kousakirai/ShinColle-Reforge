@@ -1,7 +1,11 @@
 {
   "pools": [
     {
-      "rolls": 1,
+      "rolls": {
+        "min": 1,
+        "max": 3,
+        "type": "minecraft:uniform"
+      },
       "entries": [
         {
           "type": "minecraft:item",
@@ -20,7 +24,7 @@
         },
         {
           "type": "minecraft:item",
-          "name": "shincolle:abyss_metal",
+          "name": "shincolle:abyssium",
           "weight": 10,
           "functions": [
             {
@@ -35,7 +39,7 @@
         },
         {
           "type": "minecraft:item",
-          "name": "shincolle:polymetal_nodule",
+          "name": "shincolle:polymetal",
           "weight": 10,
           "functions": [
             {

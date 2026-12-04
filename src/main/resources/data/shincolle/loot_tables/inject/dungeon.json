@@ -3,7 +3,7 @@
     {
       "rolls": {
         "min": 1,
-        "max": 2,
+        "max": 4,
         "type": "minecraft:uniform"
       },
       "entries": [
@@ -31,6 +31,12 @@
                 "type": "minecraft:uniform"
               }
             }
+          ],
+          "conditions": [
+            {
+              "condition": "minecraft:random_chance",
+              "chance": 0.8
+            }
           ]
         },
         {
@@ -40,18 +46,48 @@
         },
         {
           "type": "minecraft:item",
-          "name": "shincolle:equip_cannon",
-          "weight": 3
+          "name": "shincolle:ship_spawn_egg",
+          "weight": 3,
+          "functions": [
+            {
+              "function": "minecraft:set_nbt",
+              "tag": "{BuildType:1b}"
+            }
+          ]
         },
         {
           "type": "minecraft:item",
-          "name": "shincolle:equip_airplane",
-          "weight": 3
+          "name": "shincolle:ship_spawn_egg",
+          "weight": 1,
+          "functions": [
+            {
+              "function": "minecraft:set_nbt",
+              "tag": "{ShipClass:15}"
+            }
+          ],
+          "conditions": [
+            {
+              "condition": "minecraft:random_chance",
+              "chance": 0.8
+            }
+          ]
         },
         {
           "type": "minecraft:item",
-          "name": "shincolle:equip_torpedo",
-          "weight": 3
+          "name": "shincolle:ship_spawn_egg",
+          "weight": 1,
+          "functions": [
+            {
+              "function": "minecraft:set_nbt",
+              "tag": "{ShipClass:46}"
+            }
+          ],
+          "conditions": [
+            {
+              "condition": "minecraft:random_chance",
+              "chance": 0.8
+            }
+          ]
         }
       ]
     }
