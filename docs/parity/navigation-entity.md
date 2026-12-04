@@ -6,8 +6,8 @@ Search/open only when the task touches this domain. Status codes: see `INDEX.md`
 
 | Feature | Legacy → current | St | Evidence / remaining |
 |---|---|---|---|
-| Ship path navigation | `ShipPathNavigate` → `ShipNavigation` | NA | Path result and motion feel both matter |
-| Path finder | `ShipPathFinder` → `ShipPathFinderCore` / vanilla `PathFinder` integration | NA | — |
+| Ship path navigation | `ShipPathNavigate` → `ShipNavigation` | IP | A: 70/48 search range by host type, legacy stuck check + push (32-tick check, 100-tick drop); Diff kept: vanilla waypoint reach test (3D, vanilla radius) instead of legacy XZ-only reach, vanilla `canUpdatePath`, no 40-tick start delay, entity-target `moveTo(Entity)` still goes through the vanilla PathFinder with `ShipNodeEvaluator` instead of `ShipPathFinderCore`; M: motion feel and stuck push need an in-game check |
+| Path finder | `ShipPathFinder` → `ShipPathFinderCore` / vanilla `PathFinder` integration | IP | A: start node at body box corner, closed gates passable, target-distance + walked-length range rules (far targets now give no path like legacy), waterlogged blocks with collision blocked (modern); legacy `getPathType` quirks kept (door/gate cells count as open, lily pad blocked); not compiled or checked in game |
 | Move helper/control | `ShipMoveHelper` → `ShipMoveControl` | PC | A: representative friendly/hostile forward-intent/speed, hostile water displacement, and dynamic Levitation ascent GameTests; M: owner pursuit on land/water/air and formation speed across hull archetypes; Restored normalized forward input, hostile shared water travel, and runtime flight-state checks |
 
 ## Entity
