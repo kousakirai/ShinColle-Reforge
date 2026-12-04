@@ -4,7 +4,9 @@ import com.lulan.shincolle.client.gui.inventory.ContainerLargeShipyard;
 import com.lulan.shincolle.crafting.LargeRecipes;
 import com.lulan.shincolle.handler.ConfigHandler;
 import com.lulan.shincolle.init.ModBlockEntities;
+import com.lulan.shincolle.crafting.ShipCalc;
 import com.lulan.shincolle.init.ModItems;
+import com.lulan.shincolle.item.ShipSpawnEgg;
 import com.lulan.shincolle.item.IShipResourceItem;
 import com.lulan.shincolle.utility.LogHelper;
 
@@ -353,6 +355,39 @@ public class TileMultiGrudgeHeavy extends BasicTileInventory implements MenuProv
             ItemStack stack = inventory.getStackInSlot(i);
             if (stack.isEmpty())
                 continue;
+
+            // ship egg: recycle into its kaitai materials (legacy addMaterialStock)
+            if (stack.getItem() instanceof ShipSpawnEgg) {
+                boolean canAdd = true;
+                for (int j = 0; j < 4; j++) {
+                    if (matsStock[j] > MAX_STOCK) {
+                        canAdd = false;
+                        break;
+                    }
+                }
+                if (!canAdd) continue;
+
+                int[] total = new int[4];
+                for (ItemStack kaitai : ShipCalc.getKaitaiItems(ShipSpawnEgg.getShipClass(stack))) {
+                    if (kaitai == null || kaitai.isEmpty()
+                            || !(kaitai.getItem() instanceof IShipResourceItem kaitaiRes)) {
+                        total = null;
+                        break;
+                    }
+                    int[] addMats = kaitaiRes.getResourceValue(0);
+                    for (int k = 0; k < 4; k++) {
+                        total[k] += addMats[k] * kaitai.getCount() * (ConfigHandler.easyMode() ? 10 : 1);
+                    }
+                }
+                if (total == null) continue;
+
+                for (int k = 0; k < 4; k++) {
+                    matsStock[k] += total[k];
+                }
+                stack.shrink(1);
+                setChanged();
+                continue;
+            }
 
             // Use IShipResourceItem interface (matches original addMaterialStock)
             if (stack.getItem() instanceof IShipResourceItem resource) {
