@@ -115,6 +115,9 @@ public class C2SGUIInputPacket {
     private static void handleSmallShipyardBtn(TileEntitySmallShipyard tile, int buttonId, int value) {
         if (buttonId == ID.B.Shipyard_Type) {
             tile.setBuildType(value);
+            if (value == 3 || value == 4) {
+                tile.recordBuildMaterials();
+            }
         }
     }
 

@@ -36,7 +36,41 @@ import net.minecraftforge.common.ForgeHooks;
  * Material storage: Tracks 4 material stock counts internally (grudge,
  * abyssium, ammo, polymetal)
  */
-public class TileMultiGrudgeHeavy extends BasicTileInventory implements MenuProvider, ITileFurnace {
+public class TileMultiGrudgeHeavy extends BasicTileInventory implements MenuProvider, ITileLiquidFurnace {
+
+    private final LavaFuelTank lavaTank = new LavaFuelTank(this::setChanged);
+
+    @Override
+    public int getFluidFuelAmount() {
+        return lavaTank.getFluidAmount();
+    }
+
+    @Override
+    public int consumeFluidFuel(int amount) {
+        return lavaTank.consume(amount);
+    }
+
+    @Override
+    public <T> net.minecraftforge.common.util.LazyOptional<T> getCapability(
+            net.minecraftforge.common.capabilities.Capability<T> cap, net.minecraft.core.Direction side) {
+        net.minecraftforge.common.util.LazyOptional<T> tank = lavaTank.getCapability(cap, side);
+        return tank.isPresent() ? tank : super.getCapability(cap, side);
+    }
+
+    @Override
+    public void invalidateCaps() {
+        super.invalidateCaps();
+        lavaTank.invalidate();
+    }
+
+    /** legacy decrLiquidFuel: 40 mB lava = 800 fuel value, scaled by fuel magnification */
+    private void decrLiquidFuel() {
+        if (getPowerMax() - getPowerRemained() >= LavaFuelTank.STEP_POWER_NEEDED
+                && lavaTank.getFluidAmount() >= LavaFuelTank.STEP_AMOUNT) {
+            int amount = lavaTank.consume(LavaFuelTank.STEP_AMOUNT) * 20;
+            setPowerRemained(getPowerRemained() + (int) (amount * getFuelMagni()));
+        }
+    }
 
     public static final int SLOTS_NUM = 10;
     public static final int SLOT_OUTPUT = 0;
@@ -303,39 +337,43 @@ public class TileMultiGrudgeHeavy extends BasicTileInventory implements MenuProv
         if (powerRemained >= POWER_MAX)
             return;
 
-        ItemStack fuelStack = inventory.getStackInSlot(SLOT_FUEL);
-        if (fuelStack.isEmpty())
-            return;
+        // legacy: scan every non-output slot, consume at most one fuel item per tick
+        for (int slot = SLOT_OUTPUT + 1; slot < SLOTS_NUM; slot++) {
+            ItemStack fuelStack = inventory.getStackInSlot(slot);
+            if (fuelStack.isEmpty())
+                continue;
 
-        int fuelValue = 0;
+            int fuelValue = 0;
 
-        // Priority 1: Grudge items use a fixed base burn value
-        if (fuelStack.is(ModItems.GRUDGE.get())) {
-            fuelValue = (int) (2400 * FUEL_MAGN);
-        } else {
-            // Priority 2: Any vanilla/modded furnace fuel
-            int burnTime = ForgeHooks.getBurnTime(fuelStack, null);
-            if (burnTime > 0) {
-                fuelValue = (int) (burnTime * FUEL_MAGN);
-            }
-        }
-
-        if (fuelValue > 0 && powerRemained + fuelValue <= POWER_MAX) {
-            // Handle container items (e.g., lava bucket -> empty bucket)
-            ItemStack containerStack = fuelStack.getCraftingRemainingItem();
-            if (!containerStack.isEmpty() && fuelStack.getCount() > 1) {
-                // Cannot consume stacked items that leave a container
-                return;
+            // Grudge in the fuel slot burns at a fixed value (other slots keep it as stock material)
+            if (fuelStack.is(ModItems.GRUDGE.get())) {
+                if (slot != SLOT_FUEL)
+                    continue;
+                fuelValue = (int) (2400 * FUEL_MAGN);
+            } else {
+                // Any vanilla/modded furnace fuel
+                int burnTime = ForgeHooks.getBurnTime(fuelStack, null);
+                if (burnTime > 0) {
+                    fuelValue = (int) (burnTime * FUEL_MAGN);
+                }
             }
 
-            fuelStack.shrink(1);
-            powerRemained += fuelValue;
+            if (fuelValue > 0 && powerRemained + fuelValue <= POWER_MAX) {
+                // container items (e.g., lava bucket -> empty bucket) cannot be consumed from a stack
+                ItemStack containerStack = fuelStack.getCraftingRemainingItem();
+                if (!containerStack.isEmpty() && fuelStack.getCount() > 1) {
+                    continue;
+                }
 
-            if (fuelStack.isEmpty()) {
-                // Replace with container item if applicable (e.g., empty bucket)
-                inventory.setStackInSlot(SLOT_FUEL, containerStack.isEmpty() ? ItemStack.EMPTY : containerStack.copy());
+                fuelStack.shrink(1);
+                powerRemained += fuelValue;
+
+                if (fuelStack.isEmpty()) {
+                    inventory.setStackInSlot(slot, containerStack.isEmpty() ? ItemStack.EMPTY : containerStack.copy());
+                }
+                setChanged();
+                break;
             }
-            setChanged();
         }
     }
 
@@ -517,6 +555,7 @@ public class TileMultiGrudgeHeavy extends BasicTileInventory implements MenuProv
         }
 
         decrItemFuel();
+        decrLiquidFuel();
 
         if (invMode == 0) {
             recycleInputSlots();
@@ -575,6 +614,7 @@ public class TileMultiGrudgeHeavy extends BasicTileInventory implements MenuProv
         tag.putInt("PowerRemained", powerRemained);
         tag.putInt("PowerGoal", powerGoal);
         tag.putBoolean("Active", isActive);
+        lavaTank.save(tag);
         tag.putIntArray("MatsStock", matsStock);
         tag.putIntArray("MatsBuild", matsBuild);
         tag.putBoolean("BuildMatsMoved", true);
@@ -595,6 +635,7 @@ public class TileMultiGrudgeHeavy extends BasicTileInventory implements MenuProv
         powerRemained = tag.getInt("PowerRemained");
         powerGoal = tag.getInt("PowerGoal");
         isActive = tag.getBoolean("Active");
+        lavaTank.read(tag);
         if (tag.contains("MatsStock")) {
             int[] arr = tag.getIntArray("MatsStock");
             if (arr.length == 4)
