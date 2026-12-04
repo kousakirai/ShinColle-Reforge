@@ -2,6 +2,7 @@ package com.lulan.shincolle.entity;
 
 import com.lulan.shincolle.ai.ShipFollowOwnerGoal;
 import com.lulan.shincolle.ai.ShipGuardingGoal;
+import com.lulan.shincolle.ai.ShipWanderGoal;
 import com.lulan.shincolle.ai.path.ShipMoveControl;
 import com.lulan.shincolle.ai.path.ShipNavigation;
 import com.lulan.shincolle.network.ModNetworking;
@@ -302,6 +303,8 @@ public abstract class BasicEntityMount extends TamableAnimal
         // (getIsRiding), so the mount guards and follows the owner for it
         this.goalSelector.addGoal(1, new ShipGuardingGoal(this));
         this.goalSelector.addGoal(2, new ShipFollowOwnerGoal(this));
+        // idle wandering (legacy: range 12/7, speed 0.8)
+        this.goalSelector.addGoal(25, new ShipWanderGoal(this, 12, 7, 0.8D));
 
         // mount follow-host AI: follow the host ship when not ridden
         this.goalSelector.addGoal(1, new Goal() {
