@@ -1,5 +1,6 @@
 package com.lulan.shincolle.ai.path;
 
+import com.lulan.shincolle.entity.IShipAttackBase;
 import com.lulan.shincolle.entity.IShipNavigator;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Mob;
@@ -52,10 +53,9 @@ public class ShipNavigation extends FlyingPathNavigation {
         return this.shipPathFinder.findPath(region, mob, targetPos, range);
     }
 
-    /** 1.10.2版: getPathSearchRange相当 */
+    /** Legacy getPathSearchRange: ships (IShipAttackBase) search 70 blocks, anything else 48. */
     public float getPathSearchRange() {
-        // IShipAttackBaseの判定はmobのインスタンスで行う
-        return 48F; // 必要に応じてmobの型で70/48を切り替え
+        return this.mob instanceof IShipAttackBase ? 70F : 48F;
     }
 
     /** pathFollow: isDirectPathBetweenPoints によるショートカット判定を追加 */
