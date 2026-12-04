@@ -109,20 +109,17 @@ public class ShipNodeEvaluator extends NodeEvaluator {
                     }
 
                     // FENCE / WALL (BlockTags使用)
-                    if (state.is(BlockTags.FENCES) || state.is(BlockTags.WALLS) ||
-                            state.is(BlockTags.FENCE_GATES) && !state.getValue(FenceGateBlock.OPEN)) {
+                    if (state.is(BlockTags.FENCES) || state.is(BlockTags.WALLS)) {
                         // entityと同じ高さならFENCE(飛び越え候補), それ以上ならBLOCKED
                         if (y1 == y) return BlockPathTypes.FENCE;
                         return BlockPathTypes.BLOCKED;
                     }
 
-                    // FenceGate (開いている場合はOPEN)
+                    // FenceGate: legacy treated every gate as passable (OPENABLE), the open door goal opens it
                     if (block instanceof FenceGateBlock) {
-                        if (state.getValue(FenceGateBlock.OPEN)) {
-                            pathSet.add(BlockPathTypes.OPEN);
-                        } else {
-                            return BlockPathTypes.DOOR_WOOD_CLOSED; // OPENABLE相当
-                        }
+                        // keep scanning the body box: another solid block must still block it
+                        pathSet.add(state.getValue(FenceGateBlock.OPEN)
+                                ? BlockPathTypes.OPEN : BlockPathTypes.DOOR_WOOD_CLOSED);
                         continue;
                     }
 
