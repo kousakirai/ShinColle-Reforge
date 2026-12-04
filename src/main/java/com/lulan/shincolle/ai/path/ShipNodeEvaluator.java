@@ -139,6 +139,11 @@ public class ShipNodeEvaluator extends NodeEvaluator {
                     // 液体 (水/溶岩/その他MOD液体)
                     FluidState fluid = state.getFluidState();
                     if (!fluid.isEmpty()) {
+                        // waterlogged stairs/slabs keep their collision (not in 1.12): only fluid
+                        // blocks and plants with an empty collision shape can be swum through
+                        if (!state.getCollisionShape(getter, pos).isEmpty()) {
+                            return BlockPathTypes.BLOCKED;
+                        }
                         pathSet.add(fluid.is(FluidTags.LAVA) ? BlockPathTypes.LAVA : BlockPathTypes.WATER);
                         continue;
                     }
