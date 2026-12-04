@@ -1,7 +1,10 @@
 package com.lulan.shincolle.entity;
 
+import com.lulan.shincolle.ai.ShipAttackOnCollideGoal;
+import com.lulan.shincolle.ai.ShipFloatingGoal;
 import com.lulan.shincolle.ai.ShipFollowOwnerGoal;
 import com.lulan.shincolle.ai.ShipGuardingGoal;
+import com.lulan.shincolle.ai.ShipOpenDoorGoal;
 import com.lulan.shincolle.ai.ShipWanderGoal;
 import com.lulan.shincolle.ai.path.ShipMoveControl;
 import com.lulan.shincolle.ai.path.ShipNavigation;
@@ -303,6 +306,13 @@ public abstract class BasicEntityMount extends TamableAnimal
         // (getIsRiding), so the mount guards and follows the owner for it
         this.goalSelector.addGoal(1, new ShipGuardingGoal(this));
         this.goalSelector.addGoal(2, new ShipFollowOwnerGoal(this));
+        // melee attack when the host ship uses melee
+        if (this.getStateFlag(ID.F.UseMelee)) {
+            this.goalSelector.addGoal(12, new ShipAttackOnCollideGoal(this, 1.0D));
+        }
+        // moving AI
+        this.goalSelector.addGoal(21, new ShipOpenDoorGoal(this, true));
+        this.goalSelector.addGoal(22, new ShipFloatingGoal(this));
         // idle wandering (legacy: range 12/7, speed 0.8)
         this.goalSelector.addGoal(25, new ShipWanderGoal(this, 12, 7, 0.8D));
 
