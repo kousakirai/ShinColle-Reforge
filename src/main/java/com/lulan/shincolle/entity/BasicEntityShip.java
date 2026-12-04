@@ -1092,16 +1092,13 @@ public abstract class BasicEntityShip extends TamableAnimal
     }
 
     /**
-     * Add an on-attack potion effect; when the same potion is already present the
-     * entry with the higher chance wins.
+     * Add an on-attack potion effect. Matches legacy BuffHelper.addEffectToAttackEffectMap:
+     * a later entry for the same potion replaces the earlier one.
      */
     private void mergeAttackEffect(int potionId, int[] data) {
         if (data == null || data.length < 3)
             return;
-        int[] old = this.AttackEffectMap.get(potionId);
-        if (old == null || data[2] > old[2]) {
-            this.AttackEffectMap.put(potionId, data.clone());
-        }
+        this.AttackEffectMap.put(potionId, data.clone());
     }
 
     /**
