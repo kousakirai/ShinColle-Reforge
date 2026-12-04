@@ -217,6 +217,30 @@ public class EntityHelper {
     }
 
     /**
+     * Numeric dimension id stored in the ship guard data (ID.M.GuardDim). Vanilla dimensions keep
+     * the legacy ids (overworld 0, nether -1, end 1); other dimensions get a stable id derived
+     * from their name, never colliding with those three.
+     */
+    public static int getGuardDimensionId(Level level) {
+        net.minecraft.resources.ResourceKey<Level> key = level.dimension();
+        if (key == Level.OVERWORLD) {
+            return 0;
+        }
+        if (key == Level.NETHER) {
+            return -1;
+        }
+        if (key == Level.END) {
+            return 1;
+        }
+        return 2 + (key.location().toString().hashCode() & 0x3FFFFFFF);
+    }
+
+    /** True if the stored guard dimension id is the dimension of the given level. */
+    public static boolean isGuardDimension(Level level, int guardDimId) {
+        return getGuardDimensionId(level) == guardDimId;
+    }
+
+    /**
      * Teleport a ship to an entity without crossing dimensions or forcing an
      * unloaded destination chunk. Long-distance teleports dismount the ship,
      * matching the legacy mount-safety behavior.

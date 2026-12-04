@@ -390,7 +390,7 @@ public class ShipGuardingGoal extends Goal {
 
         if (this.guarded != null) {
             // guarded entity is dead or invalid
-            if (!this.guarded.isAlive()) {
+            if (!this.guarded.isAlive() || this.guarded.level() != this.hostEntity.level()) {
                 host.setGuardedPos(-1, -1, -1, 0, 0);
                 host.setGuardedEntity(null);
                 host.setStateFlag(ID.F.CanFollow, true);
@@ -438,7 +438,8 @@ public class ShipGuardingGoal extends Goal {
         }
 
         // if guard Y <= 0, cancel guard mode
-        if (pos[1] <= 0) {
+        // legacy: guard data of another dimension is dropped and the ship goes back to following
+        if (pos[1] <= 0 || !EntityHelper.isGuardDimension(this.hostEntity.level(), host.getGuardedPos(3))) {
             host.setGuardedPos(-1, -1, -1, 0, 0);
             host.setGuardedEntity(null);
             host.setStateFlag(ID.F.CanFollow, true);

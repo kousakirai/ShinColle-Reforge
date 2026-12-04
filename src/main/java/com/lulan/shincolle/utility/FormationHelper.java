@@ -411,7 +411,7 @@ public class FormationHelper {
         else {
             ship.setEntitySit(false);
             ship.setGuardedEntity(null);
-            ship.setGuardedPos(x, y, z, 0, 1);
+            ship.setGuardedPos(x, y, z, EntityHelper.getGuardDimensionId(ship.level()), 1);
             ship.setStateFlag(ID.F.CanFollow, false);
 
             if (!ship.getStateFlag(ID.F.NoFuel)) {
@@ -451,7 +451,7 @@ public class FormationHelper {
         // apply guard
         else {
             ship.setEntitySit(false);
-            ship.setGuardedPos(-1, -1, -1, 0, 2);
+            ship.setGuardedPos(-1, -1, -1, EntityHelper.getGuardDimensionId(ship.level()), 2);
             ship.setGuardedEntity(guarded);
             ship.setStateFlag(ID.F.CanFollow, false);
 
