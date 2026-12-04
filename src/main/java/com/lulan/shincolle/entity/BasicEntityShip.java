@@ -594,10 +594,7 @@ public abstract class BasicEntityShip extends TamableAnimal
 
         ItemStack pointer = getClientPointerInUse(clientPlayer);
         int mode = PointerItem.getMode(pointer);
-        // legacy PointerItem.onUpdate: circles show while the pointer (mode 0-2) is in use,
-        // or always when the config says so
-        boolean pointerActive = !pointer.isEmpty() && mode <= PointerItem.MODE_FORMATION;
-        if (!pointerActive && !ConfigHandler.alwaysShowTeamCircle()) {
+        if (pointer.isEmpty() || mode > PointerItem.MODE_FORMATION) {
             return;
         }
 
@@ -605,27 +602,28 @@ public abstract class BasicEntityShip extends TamableAnimal
 
 
         int teamId = capa.getSelectTeam();
-        int teamSlot = -1;
+        boolean isSelected = false;
         for (int i = 0; i < CapaTeitoku.SLOT_NUM; i++) {
             if (capa.getTeamSID(teamId, i) == this.getId()) {
-                teamSlot = i;
+                isSelected = true;
                 break;
             }
         }
 
-        // legacy: only ships in the current team get a circle; the color follows the
-        // slot's focus (select) state, formation modes always show the yellow circle
-        if (teamSlot >= 0) {
-            boolean isSelected = capa.getSelectStateCurrentTeam(teamSlot);
-            int circleType = switch (mode) {
-                case 1, 4 -> isSelected ? 2 : 0;
-                case 2, 5 -> 3;
-                default -> isSelected ? 1 : 0;
+        int circleType;
+        if (isSelected) {
+            circleType = switch (mode) {
+                case PointerItem.MODE_GROUP -> 2;
+                case PointerItem.MODE_FORMATION -> 3;
+                default -> 1;
             };
-            ParticleHelper.spawnTeamCircle(this, circleType);
+        } else {
+            circleType = mode == PointerItem.MODE_FORMATION ? 3 : 0;
         }
 
-        if (pointerActive && !this.getStateFlag(ID.F.CanFollow)) {
+        ParticleHelper.spawnTeamCircle(this, circleType);
+
+        if (!this.getStateFlag(ID.F.CanFollow)) {
             updateClientGuardedEntity();
             Entity guarded = this.getGuardedEntity();
             if (guarded != null && guarded.level() == this.level()) {
