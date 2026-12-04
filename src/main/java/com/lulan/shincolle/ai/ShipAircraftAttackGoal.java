@@ -46,7 +46,10 @@ public class ShipAircraftAttackGoal extends Goal {
     @Override
     public void start() {
         this.atkDelay = 0;
-        this.updateCombatParameters();
+        this.maxDelay = (int) (ConfigHandler.baseAttackSpeed[4] / Math.max(this.host.getAttrs().getAttackSpeed(), 0.01F))
+                + ConfigHandler.fixedAttackDelay[4];
+        this.attackRange = this.host.useAmmoHeavy() && this.host.hasAmmoHeavy() ? 16.0F : 6.0F;
+        this.rangeSq = this.attackRange * this.attackRange;
 
         // init movement target position
         if (this.target != null) {
@@ -93,8 +96,6 @@ public class ShipAircraftAttackGoal extends Goal {
 
         // 16tickごとにのみナビゲーション更新
         if ((this.host.tickCount & 15) == 0) {
-            // ammo type / attack speed can change mid-fight: keep range and delay current
-            this.updateCombatParameters();
             boolean useHeavyAmmo = this.host.useAmmoHeavy() && this.host.hasAmmoHeavy();
             double[] nextPosition = useHeavyAmmo
                     ? BlockHelper.findRandomPosition(this.host, this.target, 12D, 4D, 2)
@@ -119,12 +120,5 @@ public class ShipAircraftAttackGoal extends Goal {
                 this.atkDelay = this.maxDelay;
             }
         }
-    }
-
-    private void updateCombatParameters() {
-        this.maxDelay = (int) (ConfigHandler.baseAttackSpeed[4] / Math.max(this.host.getAttrs().getAttackSpeed(), 0.01F))
-                + ConfigHandler.fixedAttackDelay[4];
-        this.attackRange = this.host.useAmmoHeavy() && this.host.hasAmmoHeavy() ? 16.0F : 6.0F;
-        this.rangeSq = this.attackRange * this.attackRange;
     }
 }
