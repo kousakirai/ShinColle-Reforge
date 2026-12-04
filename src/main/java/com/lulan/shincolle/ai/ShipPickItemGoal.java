@@ -56,8 +56,18 @@ public class ShipPickItemGoal extends Goal {
     }
 
     @Override
+    public void stop() {
+        this.entItem = null;
+    }
+
+    @Override
     public void tick() {
         this.pickDelay--;
+
+        // the item may have despawned or been taken since the last scan
+        if (this.entItem != null && !this.entItem.isAlive()) {
+            this.entItem = null;
+        }
 
         // check every 16 ticks
         if (this.ship.tickCount % 15 == 0) {
