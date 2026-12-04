@@ -6,7 +6,7 @@ Search/open only when the task touches this domain. Status codes: see `INDEX.md`
 
 | Feature | Legacy → current | St | Evidence / remaining |
 |---|---|---|---|
-| Ship inventory GUI | legacy GUI → `GuiShipInventory` | NA | Layout + interaction semantics |
+| Ship inventory GUI | legacy GUI → `GuiShipInventory` | PC | Audit vs legacy: layout/page flow present; known unaddressed differences (need user decision, not changed): legacy slot counts by level/type/class, 3-slot item pages, 6-slot equip pages, hand inventory; uncompiled; M: open GUI per ship class and compare slot layout |
 | Formation | legacy GUI → `GuiFormation` | PC | A: menu-context authorization GameTests; M: client-side layout and all formation controls; Server rejects formation mutations unless the player has a live formation menu opened from a held pointer |
 | Small shipyard | legacy GUI → `GuiSmallShipyard` | DIFF | Audit vs legacy mc-1.12.2: recipe math and build flow match; failed equip roll now gives ammo containers. Not ported (need GUI/packet/NBT work): loop build with recorded recipe (buildRecord), lava tank fuel (ITileLiquidFurnace). Repo rolls the ship at build time; legacy hands out an unrolled egg |
 | Large shipyard | legacy GUI → `GuiLargeShipyard` | IP | Audit vs legacy: recipe math, limits and fuel cost match; ship eggs now recycle into stock and Kaitai items follow the legacy table. Open: legacy deducts build materials when a build starts (repo deducts on completion), one input item per tick, lava tank fuel, grudge-heavy block NBT stock |
