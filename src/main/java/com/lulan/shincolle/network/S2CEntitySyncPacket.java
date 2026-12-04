@@ -54,6 +54,7 @@ public class S2CEntitySyncPacket {
     public static final byte SyncEntity_Motion = 54;
 
     public static final byte SyncProjectile = 80;
+    public static final byte SyncSystem_Config = 81;
 
     // ========== Fields ==========
 
@@ -851,6 +852,33 @@ public class S2CEntitySyncPacket {
         entity.setDeltaMovement(mx, my, mz);
     }
 
+    /**
+     * Sync server config (ring ability thresholds) to a joining client.
+     */
+    public static S2CEntitySyncPacket syncSystemConfig() {
+        int[] ring = com.lulan.shincolle.handler.ConfigHandler.ringAbility;
+        byte[] data = toBytes(buf -> {
+            buf.writeVarInt(ring.length);
+            for (int v : ring) {
+                buf.writeInt(v);
+            }
+        });
+        return new S2CEntitySyncPacket(SyncSystem_Config, -1, data);
+    }
+
+    @OnlyIn(Dist.CLIENT)
+    private static void handleSyncSystemConfig(FriendlyByteBuf buf) {
+        int len = buf.readVarInt();
+        if (len < 0 || len > 64) {
+            return;
+        }
+        int[] ring = new int[len];
+        for (int i = 0; i < len; i++) {
+            ring[i] = buf.readInt();
+        }
+        com.lulan.shincolle.handler.ConfigHandler.ringAbility = ring;
+    }
+
     @OnlyIn(Dist.CLIENT)
     private static void handleSyncPlayerUID(FriendlyByteBuf buf,
                                             net.minecraft.world.level.Level level) {
@@ -965,6 +993,9 @@ public class S2CEntitySyncPacket {
                     break;
                 case SyncEntity_PlayerUID:
                     handleSyncPlayerUID(buf, level);
+                    break;
+                case SyncSystem_Config:
+                    handleSyncSystemConfig(buf);
                     break;
                 default:
                     LogHelper.debug("S2CEntitySyncPacket: unknown type=" + type);
