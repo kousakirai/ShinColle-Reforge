@@ -3186,7 +3186,8 @@ public abstract class BasicEntityShip extends TamableAnimal
 
                         this.setShipLevel(lv, true);
 
-                        // level up sound
+                        // level up sound (legacy plays the ship voice and the vanilla jingle)
+                        this.playSound(ModSounds.SHIP_LEVEL.get(), 0.75F, 1F);
                         this.level().playSound(null, this.getX(), this.getY(), this.getZ(),
                                 SoundEvents.PLAYER_LEVELUP, this.getSoundSource(), 0.75F, 1F);
 
