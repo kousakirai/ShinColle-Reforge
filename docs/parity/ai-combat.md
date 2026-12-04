@@ -16,8 +16,8 @@ Search/open only when the task touches this domain. Status codes: see `INDEX.md`
 | Revenge target | `EntityAIShipRevengeTarget` → `ShipRevengeTargetGoal` | PC | A: revenge time/target handling matches legacy; read-only audit |
 | Range target | `EntityAIShipRangeTarget` → `ShipRangeTargetGoal` | DIFF | Deliberate repo changes kept: scan every 5 ticks, nearest target instead of random top-3, search box `inflate(r, 2r, 2r)` (b1821a3), target cleared in `stop()` (d43c3cd); `Math.round` range instead of legacy truncation (initial port) |
 | Fuel-driven selector lifecycle | legacy `BasicEntityShip` fuel/task refresh → deferred refresh in `BasicEntityShip.aiStep` | PC | A: Selector refresh GameTest passes; M: exhaust/refuel during active combat; Fuel changes apply at the next safe server AI boundary; running Goals are stopped before replacement |
-| Watch closest | `EntityAIShipWatchClosest` → vanilla/custom look Goal in current ship setup | NA | Verify exact modern owner |
-| Look idle | `EntityAIShipLookIdle` → current look-around behavior | NA | Verify exact modern owner |
+| Watch closest | `EntityAIShipWatchClosest` → vanilla/custom look Goal in current ship setup | PC | A: ship `LookAtPlayerGoal(4, 0.06)` with NoFuel block and hostile rate 0.1 match legacy priorities/values; Diff: legacy also skipped riding/invisible target players and ships riding a ship, vanilla goal only handles invisibility; vanilla `RandomLookAroundGoal`/`LookAtPlayerGoal` use LOOK(+MOVE) flags where legacy used none |
+| Look idle | `EntityAIShipLookIdle` → current look-around behavior | PC | A: vanilla `RandomLookAroundGoal` (0.02 chance, 20-40 ticks) with NoFuel block; same flag difference as Watch closest |
 | Open door | `EntityAIShipOpenDoor` → `ShipOpenDoorGoal` | PC | A: path-point door/gate search with body-sized box, wooden doors only, 30-tick open time, gates face away with open/close sounds; not compiled or checked in game |
 
 ## Combat
@@ -26,7 +26,7 @@ Search/open only when the task touches this domain. Status codes: see `INDEX.md`
 |---|---|---|---|
 | Ranged attack | `EntityAIShipRangeAttack` → `ShipRangeAttackGoal` | IP | A: Compile/build + regression suite; M: UseMelee chase + cannon animation/particles; Restored legacy strict range boundary, 32-tick pursuit refresh, 64-tick combat-parameter refresh, and attacker/target feedback; movement feel and LOS timing still need in-game verification |
 | Melee/collide attack | `EntityAIShipAttackOnCollide` → `ShipAttackOnCollideGoal` | NA | — |
-| Skill attack | `EntityAIShipSkillAttack` → `ShipSkillAttackGoal` | IP | A: compile + full GameTest regression; M: visually verify Tatsuta charge/spin/beam timing and damage; Restored Tatsuta's legacy multi-phase heavy attack and final beam lifecycle |
+| Skill attack | `EntityAIShipSkillAttack` → `ShipSkillAttackGoal` | IP | Goal logic matches legacy (audit); A: compile + full GameTest regression; M: visually verify Tatsuta charge/spin/beam timing and damage; Restored Tatsuta's legacy multi-phase heavy attack and final beam lifecycle |
 | Attack result text | `ParticleHelper.spawnAttackTextParticle` / `ParticleTexts` → same symbols | PC | A: Compile + texture hash comparison; M: inspect Miss/Critical/Double/Triple/Dodge at normal and near-camera distances; Restored the legacy server-side packet condition; texture and world-space quad dimensions match legacy, so close-camera scaling was not altered |
 
 ## Carrier
