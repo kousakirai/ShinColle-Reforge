@@ -1,5 +1,6 @@
 package com.lulan.shincolle.crafting;
 
+import com.lulan.shincolle.handler.ConfigHandler;
 import com.lulan.shincolle.init.ModItems;
 import com.lulan.shincolle.reference.ID;
 import com.lulan.shincolle.utility.CalcHelper;
@@ -142,30 +143,70 @@ public class ShipCalc {
     }
 
     /**
-     * Get kaitai (disassembly) items for a ship class.
-     * Returns 4 ItemStacks of resources based on ship type.
+     * Get kaitai (disassembly) items for a ship class (legacy ShipCalc.getKaitaiItems).
+     * Returns 4 ItemStacks: grudge, abyssium, ammo, polymetal. Large ships give resource
+     * blocks and ammo containers; small ships give plain items.
      */
     public static ItemStack[] getKaitaiItems(int shipClass) {
         RandomSource rand = RandomSource.create();
-        ItemStack[] amount = new ItemStack[4];
+        int small = ConfigHandler.recycleSmall();
+        int large = ConfigHandler.recycleLarge();
 
-        // base amounts vary by ship class rarity
-        int base;
-        if (shipClass <= 0) {
-            // special eggs
-            base = shipClass == -2 ? 10 : 90;
-        } else if (isLargeShip(shipClass)) {
-            base = 40;
-        } else {
-            base = 20;
+        switch (shipClass) {
+            case -2: // primary egg
+                return kaitaiItems(10 + rand.nextInt(8), 10 + rand.nextInt(8), 10 + rand.nextInt(8), 10 + rand.nextInt(8), false);
+            case -1: // advanced egg
+                return kaitaiItems(90 + rand.nextInt(8), 90 + rand.nextInt(8), 90 + rand.nextInt(8), 90 + rand.nextInt(8), false);
+            case ID.ShipClass.DDI, ID.ShipClass.DDRO, ID.ShipClass.DDHA, ID.ShipClass.DDNI, ID.ShipClass.CLHO,
+                 ID.ShipClass.CLHE, ID.ShipClass.CLTO, ID.ShipClass.CLTSU, ID.ShipClass.CLTCHI, ID.ShipClass.CARI,
+                 ID.ShipClass.CANE, ID.ShipClass.CVLNU, ID.ShipClass.APWA, ID.ShipClass.SSKA, ID.ShipClass.SSYO,
+                 ID.ShipClass.SSSO:
+                return kaitaiItems(12 + rand.nextInt(8), 12 + rand.nextInt(8), 12 + rand.nextInt(8), 12 + rand.nextInt(8), false);
+            case ID.ShipClass.SSU511, ID.ShipClass.SSRo500, ID.ShipClass.DDAkatsuki, ID.ShipClass.DDHibiki,
+                 ID.ShipClass.DDIkazuchi, ID.ShipClass.DDInazuma, ID.ShipClass.DDShimakaze, ID.ShipClass.Raiden: {
+                int range = (int) (small * 0.25F) + 1;
+                return kaitaiItems(small + rand.nextInt(range), small + rand.nextInt(range),
+                        small + rand.nextInt(range), small + rand.nextInt(range), false);
+            }
+            case ID.ShipClass.CAAtago, ID.ShipClass.CATakao, ID.ShipClass.CLTenryuu, ID.ShipClass.CLTatsuta: {
+                int range = (int) (large * 0.25F) + 1;
+                return kaitaiItems(large + rand.nextInt(range), large + rand.nextInt(range),
+                        large + rand.nextInt(range), large + rand.nextInt(range), true);
+            }
+            case ID.ShipClass.BBKongou, ID.ShipClass.BBHiei, ID.ShipClass.BBHaruna, ID.ShipClass.BBKirishima,
+                 ID.ShipClass.BBNagato, ID.ShipClass.BBYamato, ID.ShipClass.CVKaga, ID.ShipClass.CVAkagi:
+                return kaitaiItems(large + rand.nextInt(large + 1), large + rand.nextInt(large + 1),
+                        large + rand.nextInt(large + 1), large + rand.nextInt(large + 1), true);
+            default:
+                break;
         }
 
-        amount[0] = new ItemStack(ModItems.GRUDGE.get(), base + rand.nextInt(8));
-        amount[1] = new ItemStack(ModItems.ABYSS_METAL.get(), base + rand.nextInt(8));
-        amount[2] = new ItemStack(ModItems.AMMO.get(), base + rand.nextInt(8));
-        amount[3] = new ItemStack(ModItems.POLYMETAL_NODULE.get(), base + rand.nextInt(8));
+        // classes added after the legacy table: keep the small / large split
+        if (!isLargeShip(shipClass)) {
+            return kaitaiItems(12 + rand.nextInt(8), 12 + rand.nextInt(8), 12 + rand.nextInt(8), 12 + rand.nextInt(8), false);
+        }
+        // large abyssal ships: 10~12 resource blocks (easy mode: 1) to prevent resource dupe
+        if (ConfigHandler.easyMode()) {
+            return kaitaiItems(1, 1, 1, 1, true);
+        }
+        return kaitaiItems(10 + rand.nextInt(3), 10 + rand.nextInt(3), 10 + rand.nextInt(3), 10 + rand.nextInt(3), true);
+    }
 
-        return amount;
+    private static ItemStack[] kaitaiItems(int grudge, int abyssium, int ammo, int polymetal, boolean blocks) {
+        if (blocks) {
+            return new ItemStack[] {
+                    new ItemStack(ModItems.GRUDGE_BLOCK_ITEM.get(), grudge),
+                    new ItemStack(ModItems.ABYSSIUM_BLOCK_ITEM.get(), abyssium),
+                    new ItemStack(ModItems.AMMO_1.get(), ammo),
+                    new ItemStack(ModItems.POLYMETAL_BLOCK_ITEM.get(), polymetal)
+            };
+        }
+        return new ItemStack[] {
+                new ItemStack(ModItems.GRUDGE.get(), grudge),
+                new ItemStack(ModItems.ABYSS_METAL.get(), abyssium),
+                new ItemStack(ModItems.AMMO.get(), ammo),
+                new ItemStack(ModItems.POLYMETAL_NODULE.get(), polymetal)
+        };
     }
 
     /**
