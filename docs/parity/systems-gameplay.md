@@ -7,7 +7,7 @@ Search/open only when the task touches this domain. Status codes: see `INDEX.md`
 | Feature | Legacy → current | St | Evidence / remaining |
 |---|---|---|---|
 | Entity sync | legacy S2C sync → `S2CEntitySyncPacket` | PC | Audit vs legacy S2CEntitySync: ship/attrs/flags/riders/pos/rot/motion/buffmap/UID covered; added missing login SyncSystem_Config (ring ability thresholds → client, new packet id 81, no existing layout changed); host id of fishing hook via entity data; AttackTime handled by client particle path (ParticleHelper) instead of a packet; uncompiled; M: dedicated-server ring flight/fog with non-default config |
-| GUI sync/input | legacy GUI packets → current GUI packets | NA | — |
+| GUI sync/input | legacy GUI packets → current GUI packets | PC | Audit vs legacy C2SGUIPackets/C2SInputPackets/S2CGUIPackets: every button/sync id matches (ShipBtn…Desk_FuncSync, SyncPlayerProp*, SyncGUI_*, Request_*); not ported: MorphBtn/MorphBtn2/MorphGUI (player morph feature absent, needs a product decision); uncompiled |
 
 ## Gameplay
 
