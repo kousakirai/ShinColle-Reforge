@@ -19,6 +19,7 @@ Search/open only when the task touches this domain. Status codes: see `INDEX.md`
 | Watch closest | `EntityAIShipWatchClosest` → vanilla/custom look Goal in current ship setup | PC | A: ship `LookAtPlayerGoal(4, 0.06)` with NoFuel block and hostile rate 0.1 match legacy priorities/values; Diff: legacy also skipped riding/invisible target players and ships riding a ship, vanilla goal only handles invisibility; vanilla `RandomLookAroundGoal`/`LookAtPlayerGoal` use LOOK(+MOVE) flags where legacy used none |
 | Look idle | `EntityAIShipLookIdle` → current look-around behavior | PC | A: vanilla `RandomLookAroundGoal` (0.02 chance, 20-40 ticks) with NoFuel block; same flag difference as Watch closest |
 | Open door | `EntityAIShipOpenDoor` → `ShipOpenDoorGoal` | PC | A: path-point door/gate search with body-sized box, wooden doors only, 30-tick open time, gates face away with open/close sounds; not compiled or checked in game |
+| Mount / aircraft AI lists | legacy `BasicEntityMount.setAIList` / `BasicEntityAirplane.setAIList` → `BasicEntityMount.setAIList` / `BasicEntityAirplane.setAIList` | PC | A: mount gets Guarding 1, FollowOwner 2, Melee 12, OpenDoor 21, Floating 22, Wander 25 (12/7/0.8) as legacy, aircraft gets OpenDoor 11; Diff kept: repo-specific follow-host and attack goals on mounts (GameTests), the attack goal moved to priority 3; not compiled or checked in game |
 
 ## Combat
 
