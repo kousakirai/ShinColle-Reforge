@@ -87,9 +87,16 @@ public class ShipRangeAttackGoal extends Goal {
 
     @Override
     public boolean canContinueToUse() {
-        return this.target != null
-                && this.target.isAlive()
-                && !this.host.getIsSitting()
+        // follow the mob's authoritative target: another goal may have switched or cleared it
+        LivingEntity current = this.entity.getTarget();
+        if (current == null || !current.isAlive()) {
+            return false;
+        }
+        if (current != this.target) {
+            this.target = current;
+            this.onSightTime = 0;
+        }
+        return !this.host.getIsSitting()
                 && this.host.getStateMinor(ID.M.CraneState) <= 0
                 && !this.isMountedOnShipMount()
                 && this.canUseAnyRangedAttack();
