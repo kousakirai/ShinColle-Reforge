@@ -76,7 +76,7 @@ public class ShipPickItemGoal extends Goal {
         }
 
         // check every 16 ticks
-        if (this.ship.tickCount % 16 == 0) {
+        if (this.ship.tickCount % 15 == 0) {
             updateShipParms();
 
             // find nearby items
