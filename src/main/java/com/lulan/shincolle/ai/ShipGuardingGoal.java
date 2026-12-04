@@ -4,10 +4,14 @@ import com.lulan.shincolle.entity.IShipAircraftAttack;
 import com.lulan.shincolle.entity.IShipCannonAttack;
 import com.lulan.shincolle.entity.IShipGuardian;
 import com.lulan.shincolle.handler.ConfigHandler;
+import com.lulan.shincolle.item.PointerItem;
 import com.lulan.shincolle.reference.ID;
+import com.lulan.shincolle.server.ServerDataManager;
 import com.lulan.shincolle.utility.FormationHelper;
 import com.lulan.shincolle.utility.LogHelper;
+import com.lulan.shincolle.utility.ParticleHelper;
 import com.lulan.shincolle.utility.TargetHelper;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
@@ -258,6 +262,26 @@ public class ShipGuardingGoal extends Goal {
     }
 
     /**
+     * Show the formation guard position to the owner, like legacy: only while a Pointer is
+     * held (or the team-circle option is always on) and only inside the ship's dimension.
+     */
+    private void showFormationMarker(int teamId) {
+        int uid = this.host.getPlayerUID();
+        if (uid <= 0 || this.hostEntity.level().isClientSide()) {
+            return;
+        }
+        ServerPlayer owner = ServerDataManager.getPlayerByUID(uid);
+        if (owner == null || owner.level() != this.hostEntity.level()) {
+            return;
+        }
+        if (ConfigHandler.alwaysShowTeamCircle()
+                || owner.getMainHandItem().getItem() instanceof PointerItem
+                || owner.getOffhandItem().getItem() instanceof PointerItem) {
+            ParticleHelper.spawnTeamCircleAtPlayer(owner, pos[0], pos[1], pos[2], teamId);
+        }
+    }
+
+    /**
      * Update attack parameters: range, delay, aim time.
      * Called every 64 ticks when attack-while-moving is active.
      */
@@ -390,6 +414,12 @@ public class ShipGuardingGoal extends Goal {
                     guardPosOld[0] = guarded.getX();
                     guardPosOld[1] = guarded.getY();
                     guardPosOld[2] = guarded.getZ();
+                    // moving marker at the new formation position
+                    this.showFormationMarker(4);
+                }
+                // refresh the marker every 16 ticks
+                if (this.hostEntity.tickCount % 16 == 0) {
+                    this.showFormationMarker(6);
                 }
             }
             // no formation - just follow guarded entity directly
