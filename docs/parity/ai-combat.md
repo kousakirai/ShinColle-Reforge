@@ -25,8 +25,8 @@ Search/open only when the task touches this domain. Status codes: see `INDEX.md`
 
 | Feature | Legacy → current | St | Evidence / remaining |
 |---|---|---|---|
-| Ranged attack | `EntityAIShipRangeAttack` → `ShipRangeAttackGoal` | IP | A: Compile/build + regression suite; M: UseMelee chase + cannon animation/particles; Restored legacy strict range boundary, 32-tick pursuit refresh, 64-tick combat-parameter refresh, and attacker/target feedback; movement feel and LOS timing still need in-game verification |
-| Melee/collide attack | `EntityAIShipAttackOnCollide` → `ShipAttackOnCollideGoal` | NA | — |
+| Ranged attack | `EntityAIShipRangeAttack` → `ShipRangeAttackGoal` | IP | A: Compile/build + regression suite; M: UseMelee chase + cannon animation/particles; Restored legacy strict range boundary, 32-tick pursuit refresh, 64-tick combat-parameter refresh, and attacker/target feedback; movement feel and LOS timing still need in-game verification Audit vs legacy: repo-owned diffs kept (Math.max(5/10) delay clamp, stricter continue); not changed. |
+| Melee/collide attack | `EntityAIShipAttackOnCollide` → `ShipAttackOnCollideGoal` | NA | Audit vs legacy: timing, range (width²·16) and 32-tick path refresh match; legacy attack-counter stall (`--delay == 0`) intentionally not ported |
 | Skill attack | `EntityAIShipSkillAttack` → `ShipSkillAttackGoal` | IP | Goal logic matches legacy (audit); A: compile + full GameTest regression; M: visually verify Tatsuta charge/spin/beam timing and damage; Restored Tatsuta's legacy multi-phase heavy attack and final beam lifecycle |
 | Attack result text | `ParticleHelper.spawnAttackTextParticle` / `ParticleTexts` → same symbols | PC | A: Compile + texture hash comparison; M: inspect Miss/Critical/Double/Triple/Dodge at normal and near-camera distances; Restored the legacy server-side packet condition; texture and world-space quad dimensions match legacy, so close-camera scaling was not altered |
 
@@ -34,10 +34,10 @@ Search/open only when the task touches this domain. Status codes: see `INDEX.md`
 
 | Feature | Legacy → current | St | Evidence / remaining |
 |---|---|---|---|
-| Carrier attack | `EntityAIShipCarrierAttack` → `ShipCarrierAttackGoal` | IP | A: Hostile carrier GoalSelector launch GameTest passes; M: visually confirm Akagi/Kaga launch timing and positioning; Restored legacy strict range boundary, 32-tick pursuit refresh, 64-tick combat-parameter refresh, hostile 10/10 effective aircraft stock, launch height, and Akagi/Kaga carrier Goal |
+| Carrier attack | `EntityAIShipCarrierAttack` → `ShipCarrierAttackGoal` | IP | A: Hostile carrier GoalSelector launch GameTest passes; M: visually confirm Akagi/Kaga launch timing and positioning; Restored legacy strict range boundary, 32-tick pursuit refresh, 64-tick combat-parameter refresh, hostile 10/10 effective aircraft stock, launch height, and Akagi/Kaga carrier Goal Audit vs legacy: repo-owned diffs kept (continue re-checks ammo each tick); distance now recomputed every tick (legacy stale-distSq defect not ported). |
 
 ## Aircraft
 
 | Feature | Legacy → current | St | Evidence / remaining |
 |---|---|---|---|
-| Aircraft attack | `EntityAIShipAircraftAttack` → `ShipAircraftAttackGoal` | IP | A: Compile + hostile carrier launch GameTest; M: launch target retention, 16-tick retarget cadence, return-to-host behavior; Preserves the launch target across selector rebuild, scans every 16 ticks, and falls back to the live host target |
+| Aircraft attack | `EntityAIShipAircraftAttack` → `ShipAircraftAttackGoal` | IP | A: Compile + hostile carrier launch GameTest; M: launch target retention, 16-tick retarget cadence, return-to-host behavior; Preserves the launch target across selector rebuild, scans every 16 ticks, and falls back to the live host target Audit vs legacy: repo-owned diffs kept (no 20-tick launch grace, feet-based range, 16-tick-gated stop() movement, no path-based continue); not changed. |
