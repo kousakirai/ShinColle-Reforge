@@ -8,11 +8,11 @@ Search/open only when the task touches this domain. Status codes: see `INDEX.md`
 |---|---|---|---|
 | Ship inventory GUI | legacy GUI → `GuiShipInventory` | NA | Layout + interaction semantics |
 | Formation | legacy GUI → `GuiFormation` | PC | A: menu-context authorization GameTests; M: client-side layout and all formation controls; Server rejects formation mutations unless the player has a live formation menu opened from a held pointer |
-| Small shipyard | legacy GUI → `GuiSmallShipyard` | NA | — |
-| Large shipyard | legacy GUI → `GuiLargeShipyard` | NA | — |
+| Small shipyard | legacy GUI → `GuiSmallShipyard` | DIFF | Audit vs legacy mc-1.12.2: recipe math and build flow match; failed equip roll now gives ammo containers. Not ported (need GUI/packet/NBT work): loop build with recorded recipe (buildRecord), lava tank fuel (ITileLiquidFurnace). Repo rolls the ship at build time; legacy hands out an unrolled egg |
+| Large shipyard | legacy GUI → `GuiLargeShipyard` | IP | Audit vs legacy: recipe math, limits and fuel cost match; ship eggs now recycle into stock and Kaitai items follow the legacy table. Open: legacy deducts build materials when a build starts (repo deducts on completion), one input item per tick, lava tank fuel, grudge-heavy block NBT stock |
 | Desk | legacy GUI → `GuiDesk` | PC | A: protected desk-operation GameTests; M: radar/book client flow; Desk mutations require the matching live menu and held desk item |
 | Crane | legacy GUI → `GuiCrane` | PC | A: compile + full GameTest regression; M: visually inspect NOT markers and transfer behavior; Restored persistent per-slot exclusion filters and docked-ship name display |
-| Vol Core | legacy GUI → `GuiVolCore` | NA | — |
+| Vol Core | legacy GUI → `GuiVolCore` | PC | Audit vs legacy: effect rewritten (6 block range, liquid heal for out-of-combat ships, fire hazard to non-ships, 256-tick emotes); client particle and lava fuel not rechecked; uncompiled |
 | Recipe paper | legacy GUI → `GuiRecipePaper` | PC | A: compile + full GameTest regression; M: client click/close/reopen flow; Item use opens its menu, ghost recipe/result persist, and right-click clears a pattern slot |
 
 ## Interaction
