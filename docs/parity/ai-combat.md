@@ -26,7 +26,7 @@ Search/open only when the task touches this domain. Status codes: see `INDEX.md`
 | Feature | Legacy → current | St | Evidence / remaining |
 |---|---|---|---|
 | Ranged attack | `EntityAIShipRangeAttack` → `ShipRangeAttackGoal` | IP | A: Compile/build + regression suite; M: UseMelee chase + cannon animation/particles; Restored legacy strict range boundary, 32-tick pursuit refresh, 64-tick combat-parameter refresh, and attacker/target feedback; movement feel and LOS timing still need in-game verification Audit vs legacy: repo-owned diffs kept (Math.max(5/10) delay clamp, stricter continue); not changed. |
-| Melee/collide attack | `EntityAIShipAttackOnCollide` → `ShipAttackOnCollideGoal` | NA | Audit vs legacy: timing, range (width²·16) and 32-tick path refresh match; legacy attack-counter stall (`--delay == 0`) intentionally not ported |
+| Melee/collide attack | `EntityAIShipAttackOnCollide` → `ShipAttackOnCollideGoal` | PC | Audit vs legacy: timing, range (width²·16) and 32-tick path refresh match; legacy attack-counter stall (`--delay == 0`) intentionally not ported |
 | Skill attack | `EntityAIShipSkillAttack` → `ShipSkillAttackGoal` | IP | Goal logic matches legacy (audit); A: compile + full GameTest regression; M: visually verify Tatsuta charge/spin/beam timing and damage; Restored Tatsuta's legacy multi-phase heavy attack and final beam lifecycle |
 | Attack result text | `ParticleHelper.spawnAttackTextParticle` / `ParticleTexts` → same symbols | PC | A: Compile + texture hash comparison; M: inspect Miss/Critical/Double/Triple/Dodge at normal and near-camera distances; Restored the legacy server-side packet condition; texture and world-space quad dimensions match legacy, so close-camera scaling was not altered |
 
