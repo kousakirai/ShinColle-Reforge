@@ -11,12 +11,12 @@
     {
       "type": "minecraft:height_range",
       "height": {
-        "type": "minecraft:trapezoid",
+        "type": "minecraft:uniform",
         "min_inclusive": {
           "absolute": 3
         },
         "max_inclusive": {
-          "absolute": 50
+          "absolute": 49
         }
       }
     },
