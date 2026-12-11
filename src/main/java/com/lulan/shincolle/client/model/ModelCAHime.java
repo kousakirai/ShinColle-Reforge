@@ -1,3 +1,4 @@
+successfully downloaded text file (SHA: c2052d6261682570c76dcbdebec71e91487c5b06)
 package com.lulan.shincolle.client.model;
 
 import com.lulan.shincolle.entity.IShipEmotion;
@@ -510,7 +511,7 @@ public class ModelCAHime extends ShipModelBaseAdv<Entity> {
         boolean fh1 = EmotionHelper.checkModelState(2, state);
         boolean fh2 = EmotionHelper.checkModelState(3, state);
         boolean fh3 = EmotionHelper.checkModelState(4, state);
-        boolean fh4 = fh1 & fh2;
+        boolean fh4 = fh1 && fh2;
 
         // hat state 2, 3, 4
         if (fh2 || fh3) {
@@ -596,7 +597,7 @@ public class ModelCAHime extends ShipModelBaseAdv<Entity> {
         boolean fh1 = EmotionHelper.checkModelState(2, state);
         boolean fh2 = EmotionHelper.checkModelState(3, state);
         boolean fh3 = EmotionHelper.checkModelState(4, state);
-        boolean fh4 = fh1 & fh2;
+        boolean fh4 = fh1 && fh2;
 
         // hat state 4
         if (fh4) {
@@ -681,11 +682,11 @@ public class ModelCAHime extends ShipModelBaseAdv<Entity> {
         int state = ent.getStateEmotion(ID.S.State);
         boolean ft1 = EmotionHelper.checkModelState(0, state);
         boolean ft2 = EmotionHelper.checkModelState(1, state);
-        boolean ft3 = ft1 & ft2;
+        boolean ft3 = ft1 && ft2;
         boolean fh1 = EmotionHelper.checkModelState(2, state);
         boolean fh2 = EmotionHelper.checkModelState(3, state);
         boolean fh3 = EmotionHelper.checkModelState(4, state);
-        boolean fh4 = fh1 & fh2;
+        boolean fh4 = fh1 && fh2;
 
         // 水上漂浮
         if (ent.getShipDepth(0) > 0D) {
