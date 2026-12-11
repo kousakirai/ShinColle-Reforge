@@ -3,14 +3,30 @@
     {
       "rolls": {
         "min": 1,
-        "max": 2,
+        "max": 4,
         "type": "minecraft:uniform"
       },
       "entries": [
         {
           "type": "minecraft:item",
           "name": "shincolle:training_book",
-          "weight": 6
+          "weight": 6,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": {
+                "min": 1,
+                "max": 3,
+                "type": "minecraft:uniform"
+              }
+            }
+          ],
+          "conditions": [
+            {
+              "condition": "minecraft:random_chance",
+              "chance": 0.8
+            }
+          ]
         },
         {
           "type": "minecraft:item",
@@ -27,6 +43,17 @@
           "type": "minecraft:item",
           "name": "shincolle:ship_spawn_egg",
           "weight": 3
+        },
+        {
+          "type": "minecraft:item",
+          "name": "shincolle:ship_spawn_egg",
+          "weight": 3,
+          "functions": [
+            {
+              "function": "minecraft:set_nbt",
+              "tag": "{BuildType:1b}"
+            }
+          ]
         },
         {
           "type": "minecraft:item",

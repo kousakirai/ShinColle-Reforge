@@ -7,6 +7,7 @@ import com.lulan.shincolle.entity.BasicEntityShipHostile;
 import com.lulan.shincolle.entity.IShipAttackBase;
 import com.lulan.shincolle.init.ModItems;
 import com.lulan.shincolle.network.ModNetworking;
+import com.lulan.shincolle.network.S2CEntitySyncPacket;
 import com.lulan.shincolle.network.S2CGUISyncPacket;
 import com.lulan.shincolle.reference.Reference;
 import com.lulan.shincolle.server.ServerDataManager;
@@ -133,6 +134,10 @@ public class ServerEventHandler {
     @SubscribeEvent
     public static void onPlayerLoggedIn(PlayerEvent.PlayerLoggedInEvent event) {
         updatePlayerCacheOnServer(event.getEntity());
+        // legacy: push server-side ring ability config so client prediction matches the server
+        if (event.getEntity() instanceof net.minecraft.server.level.ServerPlayer serverPlayer) {
+            ModNetworking.sendToPlayer(S2CEntitySyncPacket.syncSystemConfig(), serverPlayer);
+        }
     }
 
     /**

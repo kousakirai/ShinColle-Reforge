@@ -1,6 +1,18 @@
 {
   "entries": [
-    "shincolle:add_drop"
+    "shincolle:add_drop",
+    "shincolle:inject_spawn_bonus",
+    "shincolle:inject_igloo",
+    "shincolle:inject_dungeon",
+    "shincolle:inject_village_blacksmith",
+    "shincolle:inject_mineshaft",
+    "shincolle:inject_pyramid",
+    "shincolle:inject_jungle_temple",
+    "shincolle:inject_nether_bridge",
+    "shincolle:inject_stronghold_library",
+    "shincolle:inject_stronghold_crossing",
+    "shincolle:inject_stronghold_corridor",
+    "shincolle:inject_end_city"
   ],
   "replace": false
 }

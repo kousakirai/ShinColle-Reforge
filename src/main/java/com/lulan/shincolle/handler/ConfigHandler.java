@@ -99,7 +99,7 @@ public class ConfigHandler {
     /**
      * Exp gain: melee, LAtk, HAtk, LAir, HAir, move/b, pick
      */
-    public static int[] expGain = new int[]{2, 4, 12, 8, 24, 1, 2};
+    public static int[] expGain = new int[]{2, 4, 5, 8, 10, 1, 2};
     /**
      * Exp gain by task: cook, fish, mine, craft
      */
@@ -742,8 +742,8 @@ public class ConfigHandler {
                             "dodge, xp gain, grudge gain, ammo gain, hp regen, knockback resist]")
                     .defineList("limitShipAttrs",
                             Arrays.asList(-1D, -1D, -1D, -1D, -1D,
-                                    0.8D, 4D, 0.6D, 64D, 0.9D,
-                                    0.9D, 0.9D, 0.9D, -1D, -1D,
+                                    0.95D, 4D, 0.6D, 64D, 0.95D,
+                                    0.95D, 0.95D, 0.95D, -1D, -1D,
                                     0.75D, -1D, -1D, -1D, -1D,
                                     1D),
                             e -> e instanceof Double);
@@ -819,7 +819,7 @@ public class ConfigHandler {
             expGainConfig = builder
                     .comment("Exp gain for: [Melee, Light Attack, Heavy Attack, Light Aircraft, Heavy Aircraft, Move per Block (AP only), Other Action (AP only)]")
                     .defineList("expGain",
-                            Arrays.asList(2, 4, 12, 8, 24, 1, 2),
+                            Arrays.asList(2, 4, 5, 8, 10, 1, 2),
                             e -> e instanceof Integer);
 
             expGainTaskConfig = builder

@@ -32,7 +32,41 @@ import net.minecraftforge.common.ForgeHooks;
  * 4: Fuel input
  * 5: Build output
  */
-public class TileEntitySmallShipyard extends BasicTileInventory implements MenuProvider, ITileFurnace {
+public class TileEntitySmallShipyard extends BasicTileInventory implements MenuProvider, ITileLiquidFurnace {
+
+    private final LavaFuelTank lavaTank = new LavaFuelTank(this::setChanged);
+
+    @Override
+    public int getFluidFuelAmount() {
+        return lavaTank.getFluidAmount();
+    }
+
+    @Override
+    public int consumeFluidFuel(int amount) {
+        return lavaTank.consume(amount);
+    }
+
+    @Override
+    public <T> net.minecraftforge.common.util.LazyOptional<T> getCapability(
+            net.minecraftforge.common.capabilities.Capability<T> cap, net.minecraft.core.Direction side) {
+        net.minecraftforge.common.util.LazyOptional<T> tank = lavaTank.getCapability(cap, side);
+        return tank.isPresent() ? tank : super.getCapability(cap, side);
+    }
+
+    @Override
+    public void invalidateCaps() {
+        super.invalidateCaps();
+        lavaTank.invalidate();
+    }
+
+    /** legacy decrLiquidFuel: 40 mB lava = 800 fuel value, scaled by fuel magnification */
+    private void decrLiquidFuel() {
+        if (getPowerMax() - getPowerRemained() >= LavaFuelTank.STEP_POWER_NEEDED
+                && lavaTank.getFluidAmount() >= LavaFuelTank.STEP_AMOUNT) {
+            int amount = lavaTank.consume(LavaFuelTank.STEP_AMOUNT) * 20;
+            setPowerRemained(getPowerRemained() + (int) (amount * getFuelMagni()));
+        }
+    }
 
     public static final int SLOT_COUNT = 6;
     public static final int SLOT_GRUDGE = 0;
@@ -66,6 +100,9 @@ public class TileEntitySmallShipyard extends BasicTileInventory implements MenuP
      * Remaining fuel power in storage
      */
     private int powerRemained = 0;
+
+    /** material counts recorded when a loop build starts (grudge, abyssium, ammo, polymetal) */
+    private final int[] buildRecord = new int[4];
     /**
      * Power goal for current build
      */
@@ -166,6 +203,28 @@ public class TileEntitySmallShipyard extends BasicTileInventory implements MenuP
         setChanged();
     }
 
+    private boolean isLoopBuild() {
+        return buildType == 3 || buildType == 4;
+    }
+
+    /** legacy setBuildRecord: remember the current material counts for loop builds */
+    public void recordBuildMaterials() {
+        buildRecord[0] = getSlotCount(SLOT_GRUDGE);
+        buildRecord[1] = getSlotCount(SLOT_ABYSSIUM);
+        buildRecord[2] = getSlotCount(SLOT_AMMO);
+        buildRecord[3] = getSlotCount(SLOT_POLYMETAL);
+        setChanged();
+    }
+
+    private boolean hasRecordMaterials() {
+        int[] slots = { SLOT_GRUDGE, SLOT_ABYSSIUM, SLOT_AMMO, SLOT_POLYMETAL };
+        for (int i = 0; i < 4; i++) {
+            if (getSlotCount(slots[i]) < buildRecord[i])
+                return false;
+        }
+        return true;
+    }
+
     /**
      * Whether the shipyard has fuel and can build
      */
@@ -184,21 +243,17 @@ public class TileEntitySmallShipyard extends BasicTileInventory implements MenuP
      * Whether the build can proceed (has goal and output slot is empty)
      */
     public boolean canBuild() {
-        if (buildType == 0)
+        if (buildType == 0 || powerGoal <= 0)
             return false;
 
-        // Check output slot is empty
-        ItemStack output = inventory.getStackInSlot(SLOT_OUTPUT);
-        if (!output.isEmpty())
+        if (!inventory.getStackInSlot(SLOT_OUTPUT).isEmpty())
             return false;
 
-        // For non-loop builds, need materials and power goal
-        if (buildType == 1 || buildType == 2) {
-            return powerGoal > 0;
+        // loop builds need the recorded recipe to be valid and available (legacy)
+        if (isLoopBuild()) {
+            return SmallRecipes.isValidInput(buildRecord[0], buildRecord[1], buildRecord[2], buildRecord[3])
+                    && hasRecordMaterials();
         }
-
-        // For loop builds, continue even if powerGoal is temporarily 0 (will be
-        // recalculated)
         return true;
     }
 
@@ -206,6 +261,15 @@ public class TileEntitySmallShipyard extends BasicTileInventory implements MenuP
      * Calculate power goal from current material counts
      */
     private void calcPowerGoal() {
+        if (isLoopBuild()) {
+            if (SmallRecipes.isValidInput(buildRecord[0], buildRecord[1], buildRecord[2], buildRecord[3])) {
+                powerGoal = SmallRecipes.calculateFuelCost(buildRecord[0] + buildRecord[1] + buildRecord[2]
+                        + buildRecord[3]);
+            } else {
+                powerGoal = 0;
+            }
+            return;
+        }
         int grudge = getSlotCount(SLOT_GRUDGE);
         int abyssium = getSlotCount(SLOT_ABYSSIUM);
         int ammo = getSlotCount(SLOT_AMMO);
@@ -276,6 +340,31 @@ public class TileEntitySmallShipyard extends BasicTileInventory implements MenuP
      * Handle build completion - generate output item
      */
     private void buildComplete() {
+        if (isLoopBuild()) {
+            // legacy: loop builds consume the recorded amounts and keep building
+            if (!hasRecordMaterials()) {
+                powerConsumed = 0;
+                powerGoal = 0;
+                return;
+            }
+            int[] slots = { SLOT_GRUDGE, SLOT_ABYSSIUM, SLOT_AMMO, SLOT_POLYMETAL };
+            for (int i = 0; i < 4; i++) {
+                ItemStack st = inventory.getStackInSlot(slots[i]);
+                st.shrink(buildRecord[i]);
+                if (st.isEmpty())
+                    inventory.setStackInSlot(slots[i], ItemStack.EMPTY);
+            }
+            assert level != null;
+            ItemStack loopResult = SmallRecipes.calculateResult(buildRecord[0], buildRecord[1], buildRecord[2],
+                    buildRecord[3], buildType == 3, level.random);
+            if (!loopResult.isEmpty()) {
+                inventory.setStackInSlot(SLOT_OUTPUT, loopResult);
+            }
+            powerConsumed = 0;
+            powerGoal = 0;
+            setChanged();
+            return;
+        }
         int grudge = getSlotCount(SLOT_GRUDGE);
         int abyssium = getSlotCount(SLOT_ABYSSIUM);
         int ammo = getSlotCount(SLOT_AMMO);
@@ -380,6 +469,7 @@ public class TileEntitySmallShipyard extends BasicTileInventory implements MenuP
 
         // Consume fuel items
         decrItemFuel();
+        decrLiquidFuel();
 
         // Process building
         if (isBuilding()) {
@@ -434,7 +524,9 @@ public class TileEntitySmallShipyard extends BasicTileInventory implements MenuP
         tag.putInt("PowerConsumed", powerConsumed);
         tag.putInt("PowerRemained", powerRemained);
         tag.putInt("PowerGoal", powerGoal);
+        tag.putIntArray("BuildRecord", buildRecord);
         tag.putBoolean("Active", isActive);
+        lavaTank.save(tag);
     }
 
     @Override
@@ -444,7 +536,11 @@ public class TileEntitySmallShipyard extends BasicTileInventory implements MenuP
         powerConsumed = tag.getInt("PowerConsumed");
         powerRemained = tag.getInt("PowerRemained");
         powerGoal = tag.getInt("PowerGoal");
+        int[] rec = tag.getIntArray("BuildRecord");
+        if (rec.length == 4)
+            System.arraycopy(rec, 0, buildRecord, 0, 4);
         isActive = tag.getBoolean("Active");
+        lavaTank.read(tag);
     }
 
     // ==================== Client-Server Sync ====================

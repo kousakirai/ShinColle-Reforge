@@ -121,8 +121,7 @@ public class TaskHelper {
             return;
 
         // check dimension
-        if (!host.level().dimension().location().toString()
-                .equals(getDimensionKey(host.getGuardedPos(3))))
+        if (!EntityHelper.isGuardDimension(host.level(), host.getGuardedPos(3)))
             return;
 
         // check guard position is waypoint
@@ -422,8 +421,7 @@ public class TaskHelper {
             return;
 
         // check dimension
-        if (!host.level().dimension().location().toString()
-                .equals(getDimensionKey(host.getGuardedPos(3))))
+        if (!EntityHelper.isGuardDimension(host.level(), host.getGuardedPos(3)))
             return;
 
         // move to guard point
@@ -532,8 +530,7 @@ public class TaskHelper {
             return;
 
         // check dimension
-        if (!host.level().dimension().location().toString()
-                .equals(getDimensionKey(host.getGuardedPos(3))))
+        if (!EntityHelper.isGuardDimension(host.level(), host.getGuardedPos(3)))
             return;
 
         // check guard position is waypoint
@@ -988,18 +985,6 @@ public class TaskHelper {
         if (tier == Tiers.STONE)
             return 1;
         return 0; // WOOD, GOLD, or unknown
-    }
-
-    /**
-     * Get dimension key string from numeric ID (for legacy compatibility).
-     */
-    private static String getDimensionKey(int dimId) {
-        return switch (dimId) {
-            case -1 -> "minecraft:the_nether";
-            case 0 -> "minecraft:overworld";
-            case 1 -> "minecraft:the_end";
-            default -> "minecraft:overworld";
-        };
     }
 
     /**

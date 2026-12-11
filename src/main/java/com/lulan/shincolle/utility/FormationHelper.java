@@ -3,7 +3,10 @@ package com.lulan.shincolle.utility;
 import com.lulan.shincolle.entity.BasicEntityMount;
 import com.lulan.shincolle.entity.BasicEntityShip;
 import com.lulan.shincolle.entity.IShipAttackBase;
+import com.lulan.shincolle.capability.CapaTeitoku;
+import com.lulan.shincolle.handler.ConfigHandler;
 import com.lulan.shincolle.reference.ID;
+import com.lulan.shincolle.server.ServerDataManager;
 import com.lulan.shincolle.reference.Values;
 import com.lulan.shincolle.reference.unitclass.AttrsAdv;
 
@@ -67,6 +70,52 @@ public class FormationHelper {
     }
 
     // ========== Guard Position Calculation ==========
+
+    /**
+     * Formation moving speed (legacy FormationHelper.getFormationMOV):
+     * slowest MOV in the ship's team + formation MOV buff, clamped to the MOV limit.
+     *
+     * @return speed, or -1 when the ship is not in a formation / team data is unavailable
+     */
+    public static float getFormationMOV(BasicEntityShip ship) {
+        if (ship == null || ship.level().isClientSide()
+                || ship.getStateMinor(ID.M.FormatType) <= 0
+                || !(ship.getAttrs() instanceof AttrsAdv attrs)) {
+            return -1F;
+        }
+
+        net.minecraft.server.level.ServerPlayer owner = ServerDataManager.getPlayerByUID(ship.getPlayerUID());
+        CapaTeitoku capa = owner == null ? null : ServerDataManager.getTeitokuCapability(owner);
+        if (capa == null) {
+            return -1F;
+        }
+
+        int team = -1;
+        int shipUID = ship.getStateMinor(ID.M.ShipUID);
+        for (int t = 0; t < CapaTeitoku.TEAM_NUM && team < 0; t++) {
+            if (capa.checkIsInTeam(t, shipUID) >= 0) {
+                team = t;
+            }
+        }
+        if (team < 0) {
+            return -1F;
+        }
+
+        float minMov = Float.MAX_VALUE;
+        for (int slot = 0; slot < CapaTeitoku.SLOT_NUM; slot++) {
+            BasicEntityShip member = capa.getShipEntity(team, slot);
+            if (member != null && member.isAlive()) {
+                minMov = Math.min(minMov, member.getAttrs().getMoveSpeed());
+            }
+        }
+        if (minMov == Float.MAX_VALUE) {
+            return -1F;
+        }
+
+        float mov = minMov + attrs.getAttrsFormation(ID.Attrs.MOV) * (float) ConfigHandler.scaleShip[ID.AttrsBase.MOV];
+        float limit = (float) ConfigHandler.limitShipAttrs[ID.Attrs.MOV];
+        return Mth.clamp(mov, 0F, limit);
+    }
 
     /**
      * Return guarding entity position in formation.
@@ -411,7 +460,7 @@ public class FormationHelper {
         else {
             ship.setEntitySit(false);
             ship.setGuardedEntity(null);
-            ship.setGuardedPos(x, y, z, 0, 1);
+            ship.setGuardedPos(x, y, z, EntityHelper.getGuardDimensionId(ship.level()), 1);
             ship.setStateFlag(ID.F.CanFollow, false);
 
             if (!ship.getStateFlag(ID.F.NoFuel)) {
@@ -451,7 +500,7 @@ public class FormationHelper {
         // apply guard
         else {
             ship.setEntitySit(false);
-            ship.setGuardedPos(-1, -1, -1, 0, 2);
+            ship.setGuardedPos(-1, -1, -1, EntityHelper.getGuardDimensionId(ship.level()), 2);
             ship.setGuardedEntity(guarded);
             ship.setStateFlag(ID.F.CanFollow, false);
 

@@ -48,10 +48,12 @@ public class ShipNodeEvaluator extends NodeEvaluator {
     }
     @Override
     public Node getStart() {
-        // 1.10.2版: startpp = entity.boundingBox.minY + 0.5D のfloor
-        int x = Mth.floor(mob.getX());
+        // 1.10.2版: startpp = floor(minX), floor(minY + 0.5), floor(minZ).
+        // Nodes are the min corner of the body-sized box checked in getShipPathType, and
+        // getGoal already converts the target centre to that corner, so start from it too.
+        int x = Mth.floor(mob.getBoundingBox().minX);
         int y = Mth.floor(mob.getBoundingBox().minY + 0.5D);
-        int z = Mth.floor(mob.getZ());
+        int z = Mth.floor(mob.getBoundingBox().minZ);
         return getNode(x, y, z);
     }
 
@@ -107,20 +109,17 @@ public class ShipNodeEvaluator extends NodeEvaluator {
                     }
 
                     // FENCE / WALL (BlockTags使用)
-                    if (state.is(BlockTags.FENCES) || state.is(BlockTags.WALLS) ||
-                            state.is(BlockTags.FENCE_GATES) && !state.getValue(FenceGateBlock.OPEN)) {
+                    if (state.is(BlockTags.FENCES) || state.is(BlockTags.WALLS)) {
                         // entityと同じ高さならFENCE(飛び越え候補), それ以上ならBLOCKED
                         if (y1 == y) return BlockPathTypes.FENCE;
                         return BlockPathTypes.BLOCKED;
                     }
 
-                    // FenceGate (開いている場合はOPEN)
+                    // FenceGate: legacy treated every gate as passable (OPENABLE), the open door goal opens it
                     if (block instanceof FenceGateBlock) {
-                        if (state.getValue(FenceGateBlock.OPEN)) {
-                            pathSet.add(BlockPathTypes.OPEN);
-                        } else {
-                            return BlockPathTypes.DOOR_WOOD_CLOSED; // OPENABLE相当
-                        }
+                        // keep scanning the body box: another solid block must still block it
+                        pathSet.add(state.getValue(FenceGateBlock.OPEN)
+                                ? BlockPathTypes.OPEN : BlockPathTypes.DOOR_WOOD_CLOSED);
                         continue;
                     }
 
@@ -140,6 +139,11 @@ public class ShipNodeEvaluator extends NodeEvaluator {
                     // 液体 (水/溶岩/その他MOD液体)
                     FluidState fluid = state.getFluidState();
                     if (!fluid.isEmpty()) {
+                        // waterlogged stairs/slabs keep their collision (not in 1.12): only fluid
+                        // blocks and plants with an empty collision shape can be swum through
+                        if (!state.getCollisionShape(getter, pos).isEmpty()) {
+                            return BlockPathTypes.BLOCKED;
+                        }
                         pathSet.add(fluid.is(FluidTags.LAVA) ? BlockPathTypes.LAVA : BlockPathTypes.WATER);
                         continue;
                     }

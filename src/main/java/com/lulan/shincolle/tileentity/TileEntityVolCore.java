@@ -1,7 +1,17 @@
 package com.lulan.shincolle.tileentity;
 
 import com.lulan.shincolle.client.gui.inventory.ContainerVolCore;
+import com.lulan.shincolle.entity.BasicEntityAirplane;
+import com.lulan.shincolle.entity.BasicEntityMount;
 import com.lulan.shincolle.entity.BasicEntityShip;
+import com.lulan.shincolle.entity.BasicEntityShipHostile;
+import com.lulan.shincolle.network.ModNetworking;
+import com.lulan.shincolle.network.S2CSpawnParticle;
+import com.lulan.shincolle.reference.ID;
+import com.lulan.shincolle.utility.BlockHelper;
+import com.lulan.shincolle.utility.EntityHelper;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraftforge.network.PacketDistributor;
 import com.lulan.shincolle.handler.ConfigHandler;
 import com.lulan.shincolle.init.ModBlockEntities;
 import com.lulan.shincolle.init.ModItems;
@@ -34,7 +44,6 @@ public class TileEntityVolCore extends BasicTileInventory implements MenuProvide
     /**
      * AOE effect range (blocks)
      */
-    private static final int EFFECT_RANGE = 16;
     // Config values loaded from ConfigHandler
     private static int POWER_MAX;
     private static int CONSUMED_SPEED;
@@ -190,20 +199,68 @@ public class TileEntityVolCore extends BasicTileInventory implements MenuProvide
     /**
      * Apply healing effects to nearby ships
      */
+    /**
+     * Legacy Vol Core effect (6 block range). Next to liquid it heals out-of-combat ships
+     * that are in liquid; otherwise it burns every non-ship creature nearby and does
+     * nothing at all while any ship is in range.
+     */
     private void volcoreFunction() {
         if (level == null)
             return;
 
-        AABB area = new AABB(worldPosition).inflate(EFFECT_RANGE);
-        List<BasicEntityShip> ships = level.getEntitiesOfClass(BasicEntityShip.class, area);
+        double dx = worldPosition.getX() + 0.5D;
+        double dy = worldPosition.getY() + 0.5D;
+        double dz = worldPosition.getZ() + 0.5D;
+        AABB box = new AABB(dx - 6D, dy - 6D, dz - 6D, dx + 6D, dy + 6D, dz + 6D);
 
-        for (BasicEntityShip ship : ships) {
-            float maxHP = ship.getMaxHealth();
-            float curHP = ship.getHealth();
-            if (curHP < maxHP) {
-                ship.heal(maxHP * 0.01F);
+        if (BlockHelper.checkBlockNearbyIsLiquid(level, worldPosition.getX(), worldPosition.getY(),
+                worldPosition.getZ(), 1)) {
+            for (BasicEntityShip ship : level.getEntitiesOfClass(BasicEntityShip.class, box)) {
+                if (ship.tickCount - ship.getCombatTick() > 128 && EntityHelper.checkEntityIsInLiquid(ship)) {
+                    if (ship.getHealth() < ship.getMaxHealth()) {
+                        ship.heal(ship.getMaxHealth() * 0.01F + 4F);
+                    }
+                    if (ship.getMorale() < (int) (ID.Morale.L_Excited * 1.8F)) {
+                        ship.addMorale(80);
+                    }
+                }
+            }
+        } else {
+            for (LivingEntity ent : level.getEntitiesOfClass(LivingEntity.class, box)) {
+                if (ent instanceof BasicEntityShip || ent instanceof BasicEntityMount
+                        || ent instanceof BasicEntityAirplane || ent instanceof BasicEntityShipHostile) {
+                    return;
+                }
+
+                ent.setSecondsOnFire(2);
+                ent.hurt(level.damageSources().inFire(), 4F);
+
+                int emotes = switch (level.random.nextInt(5)) {
+                    case 0 -> 12; // omg
+                    case 1 -> 28; // -o-
+                    case 2 -> 0; // drop
+                    default -> 2; // panic
+                };
+                ModNetworking.sendToNear(new S2CSpawnParticle(ent, 36, ent.getBbHeight() * 0.75F, 0, emotes),
+                        new PacketDistributor.TargetPoint(ent.getX(), ent.getY(), ent.getZ(), 48D,
+                                level.dimension()));
             }
         }
+    }
+
+    /** Every 256 ticks while working, ships near the core react (legacy emote set). */
+    private void applyWorkingEmotes() {
+        if (level == null)
+            return;
+
+        int emotes = switch (level.random.nextInt(5)) {
+            case 0 -> 2; // panic
+            case 1 -> 30; // pif
+            case 2 -> 10; // spin
+            default -> 27; // -w-
+        };
+        EntityHelper.applyShipEmotesAOE(level, worldPosition.getX() + 0.5D, worldPosition.getY() + 2.5D,
+                worldPosition.getZ() + 0.5D, 6D, emotes);
     }
 
     private void tickServer() {
@@ -227,6 +284,10 @@ public class TileEntityVolCore extends BasicTileInventory implements MenuProvide
 
                 if (isWorking()) {
                     volcoreFunction();
+                }
+
+                if ((syncTime & 255) == 0 && isWorking()) {
+                    applyWorkingEmotes();
                 }
             }
         }

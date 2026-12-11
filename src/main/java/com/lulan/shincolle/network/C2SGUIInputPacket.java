@@ -115,6 +115,9 @@ public class C2SGUIInputPacket {
     private static void handleSmallShipyardBtn(TileEntitySmallShipyard tile, int buttonId, int value) {
         if (buttonId == ID.B.Shipyard_Type) {
             tile.setBuildType(value);
+            if (value == 3 || value == 4) {
+                tile.recordBuildMaterials();
+            }
         }
     }
 
@@ -146,11 +149,23 @@ public class C2SGUIInputPacket {
 
         int currentBuild = Math.max(0, tile.getMatBuild(matIndex));
         int stock = Math.max(0, tile.getMatStock(matIndex));
-        int maxBuild = Math.min(LARGE_SHIPYARD_MAT_BUILD_MAX, stock);
-        int target = currentBuild + delta;
 
-        target = Math.max(0, Math.min(target, maxBuild));
-        tile.setMatBuild(matIndex, target);
+        if (delta > 0) {
+            // stock -> build bin (legacy setLargeShipyardBuildMats)
+            int num = Math.min(delta, stock);
+            num = Math.min(num, LARGE_SHIPYARD_MAT_BUILD_MAX - currentBuild);
+            if (num <= 0)
+                return;
+            tile.setMatStock(matIndex, stock - num);
+            tile.setMatBuild(matIndex, currentBuild + num);
+        } else {
+            // build bin -> stock
+            int num = Math.min(-delta, currentBuild);
+            if (num <= 0)
+                return;
+            tile.setMatBuild(matIndex, currentBuild - num);
+            tile.setMatStock(matIndex, stock + num);
+        }
     }
 
     private static void handleCraneBtn(TileEntityCrane tile, int buttonId, int value) {

@@ -1,6 +1,7 @@
 package com.lulan.shincolle.ai;
 
 import com.lulan.shincolle.entity.BasicEntityShip;
+import com.lulan.shincolle.handler.ConfigHandler;
 import com.lulan.shincolle.reference.ID;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.Entity;
@@ -37,6 +38,11 @@ public class ShipPickItemGoal extends Goal {
 
     @Override
     public boolean canUse() {
+        // legacy: no item pickup while fishing
+        if (this.ship.fishHook != null) {
+            return false;
+        }
+
         // sitting, riding, disabled, no fuel, crane state active: skip
         // check Flag PickItem
         if (this.ship.isPassenger() || this.ship.isOrderedToSit() ||
@@ -56,8 +62,18 @@ public class ShipPickItemGoal extends Goal {
     }
 
     @Override
+    public void stop() {
+        this.entItem = null;
+    }
+
+    @Override
     public void tick() {
         this.pickDelay--;
+
+        // the item may have despawned or been taken since the last scan
+        if (this.entItem != null && !this.entItem.isAlive()) {
+            this.entItem = null;
+        }
 
         // check every 16 ticks
         if (this.ship.tickCount % 15 == 0) {
@@ -88,12 +104,22 @@ public class ShipPickItemGoal extends Goal {
                         this.ship.level().playSound(null,
                                 this.ship.getX(), this.ship.getY(), this.ship.getZ(),
                                 SoundEvents.ITEM_PICKUP, this.ship.getSoundSource(),
-                                0.8F,
+                                (float) ConfigHandler.volumeShip(),
                                 ((this.ship.getRandom().nextFloat() - this.ship.getRandom().nextFloat()) * 0.7F + 1.0F)
                                         * 2.0F);
 
+                        // ship voice (rate limited by the shared sound timer)
+                        if (this.ship.getStateTimer(ID.T.SoundTime) <= 0 && this.ship.getRandom().nextInt(2) == 0) {
+                            this.ship.setStateTimer(ID.T.SoundTime, 40 + this.ship.getRandom().nextInt(10));
+                            this.ship.playSound(this.ship.getCustomSound(6, this.ship),
+                                    (float) ConfigHandler.volumeShip(), 1F);
+                        }
+
                         // pickup animation
                         this.ship.take(itemEntity, count);
+
+                        // legacy grants ship exp for every pickup
+                        this.ship.addShipExp(ConfigHandler.expGain[6]);
 
                         // remove item entity if fully consumed
                         if (stack.isEmpty()) {
